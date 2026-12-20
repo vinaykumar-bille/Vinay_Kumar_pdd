@@ -32,8 +32,21 @@ router.post('/', verifyAuth, async (req, res) => {
       return res.status(400).json({ error: 'patientId is required.' });
     }
 
-    if (!fileName || !fileName.trim()) {
+    if (!fileName || !String(fileName).trim()) {
       return res.status(400).json({ error: 'fileName is required.' });
+    }
+
+    // Validate safe medical document extension and block dangerous URL schemes
+    const cleanFileName = String(fileName).trim();
+    const allowedExt = /\.(pdf|png|jpg|jpeg|webp|dcm|txt|csv)$/i;
+    if (!allowedExt.test(cleanFileName)) {
+      return res.status(400).json({
+        error: 'Unsupported file type. Allowed formats: PDF, PNG, JPG, JPEG, WEBP, DCM, TXT, CSV.'
+      });
+    }
+    const cleanUrl = fileUrl ? String(fileUrl).trim() : '';
+    if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) {
+      return res.status(400).json({ error: 'Invalid fileUrl protocol. Only http/https URLs are allowed.' });
     }
 
     const patient = await dbStore.findUserById(patientId);
@@ -44,11 +57,11 @@ router.post('/', verifyAuth, async (req, res) => {
     const newRecord = await dbStore.createRecord({
       patientId,
       patientName: patient.name,
-      fileName: fileName.trim(),
+      fileName: cleanFileName,
       fileSize: fileSize || '1.0 MB',
       recordType: recordType || 'LAB_REPORT',
       description: description || 'Clinical diagnostic document',
-      fileUrl: fileUrl || ''
+      fileUrl: cleanUrl
     });
 
     res.status(201).json(newRecord);

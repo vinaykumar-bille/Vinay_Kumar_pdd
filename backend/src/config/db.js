@@ -10,27 +10,46 @@ export const connectDB = async () => {
 
   if (mongoUri && mongoUri.trim() !== '') {
     try {
-      console.log('🔄 Connecting to MongoDB cluster...');
+      console.log('Connecting to MongoDB cluster...');
       await mongoose.connect(mongoUri, {
-        serverSelectionTimeoutMS: 4000,
+        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 10,
       });
       isConnectedToMongo = true;
-      console.log('✅ MongoDB connected successfully to database cluster.');
+      console.log('MongoDB connected successfully.');
       return true;
     } catch (err) {
-      console.warn(`⚠️ MongoDB connection error: ${err.message}. Operating in High-Fidelity Active Local Store mode.`);
+      // Never print the URI or embedded credentials in logs
+      console.error(`MongoDB connection error: ${err.message}`);
       isConnectedToMongo = false;
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('Failed to connect to MongoDB Atlas in production mode.');
+      }
+      console.warn('Operating in non-persistent IN_MEMORY_DEV_ONLY mode (development only).');
       return false;
     }
   } else {
-    console.log('ℹ️ MONGODB_URI not specified. Operating in High-Fidelity In-Memory Store mode with sample healthcare dataset.');
+    if (process.env.NODE_ENV === 'production') {
+      console.error('MONGODB_URI is required in production mode.');
+    } else {
+      console.log('MONGODB_URI not specified. Operating in non-persistent IN_MEMORY_DEV_ONLY mode.');
+    }
     isConnectedToMongo = false;
     return false;
   }
 };
 
+export const disconnectDB = async () => {
+  if (isConnectedToMongo) {
+    await mongoose.disconnect();
+    isConnectedToMongo = false;
+    console.log('MongoDB disconnected cleanly.');
+  }
+};
+
 export const getDbStatus = () => ({
-  mode: isConnectedToMongo ? 'MONGODB_ATLAS' : 'IN_MEMORY_PERSISTED',
-  connected: true,
-  timestamp: new Date().toISOString()
+  mode: isConnectedToMongo ? 'MONGODB_ATLAS' : 'IN_MEMORY_DEV_ONLY',
+  connected: isConnectedToMongo,
+  persistent: isConnectedToMongo,
+  timestamp: new Date().toISOString(),
 });

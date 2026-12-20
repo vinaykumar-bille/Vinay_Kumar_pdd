@@ -86,10 +86,18 @@ router.post('/', verifyAuth, authorizeRoles('ADMIN'), async (req, res) => {
   }
 });
 
-// Update doctor
+// Update doctor (Admin or owning doctor; only Admin can change verificationStatus)
 router.put('/:id', verifyAuth, authorizeRoles('ADMIN', 'DOCTOR'), async (req, res) => {
   try {
-    const updated = await dbStore.updateDoctor(req.params.id, req.body);
+    if (req.user.role === 'DOCTOR' && req.user.docId !== req.params.id && req.user.id !== req.params.id) {
+      return res.status(403).json({ error: 'Access denied: You can only update your own doctor profile.' });
+    }
+    const updates = { ...req.body };
+    if (req.user.role !== 'ADMIN') {
+      delete updates.verificationStatus;
+      delete updates.role;
+    }
+    const updated = await dbStore.updateDoctor(req.params.id, updates);
     if (!updated) return res.status(404).json({ error: 'Doctor not found.' });
     res.json(updated);
   } catch (error) {

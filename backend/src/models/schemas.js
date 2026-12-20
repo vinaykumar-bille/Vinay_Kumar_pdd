@@ -2,15 +2,20 @@ import mongoose from 'mongoose';
 
 // User Schema
 const UserSchema = new mongoose.Schema({
-  name: { type: String, required: true },
+  name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone: { type: String, default: '' },
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ['ADMIN', 'DOCTOR', 'PATIENT', 'RECEPTIONIST'], default: 'PATIENT' },
-  accountStatus: { type: String, enum: ['ACTIVE', 'INACTIVE', 'SUSPENDED'], default: 'ACTIVE' },
+  accountStatus: { type: String, enum: ['ACTIVE', 'INACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION'], default: 'ACTIVE' },
+  emailVerified: { type: Boolean, default: false },
+  verificationTokenHash: { type: String, default: '' },
+  verificationExpiresAt: { type: Date, default: null },
+  passwordResetTokenHash: { type: String, default: '' },
+  passwordResetExpiresAt: { type: Date, default: null },
   gender: { type: String, default: 'Not Specified' },
   dateOfBirth: { type: String, default: '' },
-  city: { type: String, default: 'Chennai' },
+  city: { type: String, default: '' },
   avatar: { type: String, default: '' },
   docId: { type: String, default: '' }
 }, { timestamps: true });
@@ -18,7 +23,7 @@ const UserSchema = new mongoose.Schema({
 // Patient Schema
 const PatientSchema = new mongoose.Schema({
   userId: { type: String, required: true, unique: true },
-  bloodGroup: { type: String, default: 'O+' },
+  bloodGroup: { type: String, default: '' },
   allergies: { type: [String], default: [] },
   chronicConditions: { type: [String], default: [] },
   emergencyContactName: { type: String, default: '' },
@@ -29,22 +34,23 @@ const PatientSchema = new mongoose.Schema({
 // Doctor Schema
 const DoctorSchema = new mongoose.Schema({
   userId: { type: String, default: '' },
-  name: { type: String, required: true },
-  email: { type: String, required: true, lowercase: true },
-  specialization: { type: String, required: true },
-  department: { type: String, required: true },
-  qualifications: { type: String, default: 'MBBS, MD' },
-  experienceYears: { type: Number, default: 5 },
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, lowercase: true, trim: true },
+  specialization: { type: String, required: true, index: true },
+  department: { type: String, required: true, index: true },
+  qualifications: { type: String, default: '' },
+  registrationNumber: { type: String, default: '' },
+  experienceYears: { type: Number, default: 0, min: 0 },
   bio: { type: String, default: '' },
   languages: { type: [String], default: ['English'] },
-  consultationFee: { type: Number, required: true, default: 500 },
-  clinicId: { type: String, default: 'clinic_1' },
-  clinicName: { type: String, default: 'MediBook AI Central Clinic' },
-  rating: { type: Number, default: 4.8 },
-  reviewCount: { type: Number, default: 12 },
-  verificationStatus: { type: String, enum: ['VERIFIED', 'PENDING', 'REJECTED'], default: 'VERIFIED' },
+  consultationFee: { type: Number, required: true, default: 0, min: 0 },
+  clinicId: { type: String, default: 'clinic_1', index: true },
+  clinicName: { type: String, default: 'MediFlow AI Central Clinic' },
+  rating: { type: Number, default: 0, min: 0, max: 5 },
+  reviewCount: { type: Number, default: 0, min: 0 },
+  verificationStatus: { type: String, enum: ['VERIFIED', 'PENDING', 'REJECTED'], default: 'PENDING', index: true },
   consultationModes: { type: [String], default: ['IN_PERSON', 'VIDEO'] },
-  imageUrl: { type: String, default: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=400' },
+  imageUrl: { type: String, default: '' },
   availableDays: { type: [String], default: ['Monday', 'Wednesday', 'Friday'] },
   availableTimeSlots: { type: [String], default: ['09:00 AM', '10:00 AM', '11:00 AM', '02:00 PM', '03:00 PM', '04:00 PM'] }
 }, { timestamps: true });
@@ -61,7 +67,7 @@ const ClinicSchema = new mongoose.Schema({
   consultationModes: { type: [String], default: ['IN_PERSON', 'VIDEO'] }
 }, { timestamps: true });
 
-// Specialization Schema
+// Specialization / Department Schema
 const SpecializationSchema = new mongoose.Schema({
   name: { type: String, required: true, unique: true },
   description: { type: String, default: '' },
@@ -86,24 +92,25 @@ const DoctorAvailabilitySchema = new mongoose.Schema({
 // Appointment Schema
 const AppointmentSchema = new mongoose.Schema({
   appointmentNumber: { type: String, required: true, unique: true },
-  patientId: { type: String, required: true },
+  patientId: { type: String, required: true, index: true },
   patientName: { type: String, required: true },
   patientEmail: { type: String, default: '' },
   patientPhone: { type: String, default: '' },
-  doctorId: { type: String, required: true },
+  doctorId: { type: String, required: true, index: true },
   doctorName: { type: String, required: true },
-  department: { type: String, required: true },
-  clinicId: { type: String, default: 'clinic_1' },
-  clinicName: { type: String, default: 'MediBook AI Central Clinic' },
-  appointmentDate: { type: String, required: true },
+  department: { type: String, required: true, index: true },
+  clinicId: { type: String, default: 'clinic_1', index: true },
+  clinicName: { type: String, default: 'MediFlow AI Central Clinic' },
+  appointmentDate: { type: String, required: true, index: true },
   startTime: { type: String, required: true },
   endTime: { type: String, default: '' },
   consultationType: { type: String, enum: ['IN_PERSON', 'VIDEO'], default: 'IN_PERSON' },
   reasonForVisit: { type: String, default: 'General Consultation' },
-  status: { 
-    type: String, 
+  status: {
+    type: String,
     enum: ['PENDING', 'CONFIRMED', 'RESCHEDULED', 'CANCELLED', 'REJECTED', 'CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED', 'NO_SHOW'],
-    default: 'CONFIRMED'
+    default: 'CONFIRMED',
+    index: true
   },
   videoMeetingUrl: { type: String, default: '' },
   cancellationReason: { type: String, default: '' },
@@ -111,22 +118,36 @@ const AppointmentSchema = new mongoose.Schema({
   rescheduleHistory: { type: Array, default: [] }
 }, { timestamps: true });
 
+// Atomic database-level concurrency guard: prevent double booking active slots
+AppointmentSchema.index(
+  { doctorId: 1, appointmentDate: 1, startTime: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ['PENDING', 'CONFIRMED', 'RESCHEDULED', 'CHECKED_IN', 'IN_CONSULTATION'] }
+    }
+  }
+);
+
 // Prescription Schema
 const PrescriptionSchema = new mongoose.Schema({
-  appointmentId: { type: String, required: true },
-  patientId: { type: String, required: true },
+  appointmentId: { type: String, required: true, index: true },
+  patientId: { type: String, required: true, index: true },
   patientName: { type: String, required: true },
-  doctorId: { type: String, required: true },
+  doctorId: { type: String, required: true, index: true },
   doctorName: { type: String, required: true },
   department: { type: String, required: true },
   diagnosis: { type: String, required: true },
   symptoms: { type: String, default: '' },
-  medications: { type: [{
-    name: String,
-    dosage: String,
-    duration: String,
-    instructions: String
-  }], default: [] },
+  medications: {
+    type: [{
+      name: String,
+      dosage: String,
+      duration: String,
+      instructions: String
+    }],
+    default: []
+  },
   advice: { type: String, default: '' },
   followUpDate: { type: String, default: '' },
   issuedAt: { type: Date, default: Date.now }
@@ -134,11 +155,12 @@ const PrescriptionSchema = new mongoose.Schema({
 
 // Medical Record Schema
 const MedicalRecordSchema = new mongoose.Schema({
-  patientId: { type: String, required: true },
+  patientId: { type: String, required: true, index: true },
   patientName: { type: String, default: '' },
   fileName: { type: String, required: true },
-  fileSize: { type: String, default: '1.2 MB' },
-  recordType: { type: String, default: 'Lab Report' },
+  fileSize: { type: String, default: '' },
+  mimeType: { type: String, default: '' },
+  recordType: { type: String, default: 'LAB_REPORT' },
   description: { type: String, default: '' },
   fileUrl: { type: String, default: '' },
   uploadedAt: { type: String, default: '' }
@@ -146,23 +168,55 @@ const MedicalRecordSchema = new mongoose.Schema({
 
 // Notification Schema
 const NotificationSchema = new mongoose.Schema({
-  userId: { type: String, required: true },
+  userId: { type: String, required: true, index: true },
   title: { type: String, required: true },
   message: { type: String, required: true },
   type: { type: String, enum: ['APPOINTMENT', 'PRESCRIPTION', 'SYSTEM', 'REMINDER'], default: 'APPOINTMENT' },
-  read: { type: Boolean, default: false }
+  read: { type: Boolean, default: false, index: true }
+}, { timestamps: true });
+
+// Consultation Schema (telehealth & in-person session tracking)
+const ConsultationSchema = new mongoose.Schema({
+  appointmentId: { type: String, required: true, unique: true },
+  patientId: { type: String, required: true, index: true },
+  doctorId: { type: String, required: true, index: true },
+  mode: { type: String, enum: ['IN_PERSON', 'VIDEO'], default: 'IN_PERSON' },
+  roomId: { type: String, default: '' },
+  status: { type: String, enum: ['SCHEDULED', 'ACTIVE', 'COMPLETED', 'ABORTED'], default: 'SCHEDULED' },
+  startedAt: { type: Date, default: null },
+  endedAt: { type: Date, default: null },
+  notes: { type: String, default: '' }
+}, { timestamps: true });
+
+// Feedback Schema (verified post-consultation feedback only)
+const FeedbackSchema = new mongoose.Schema({
+  appointmentId: { type: String, required: true, unique: true },
+  patientId: { type: String, required: true, index: true },
+  doctorId: { type: String, required: true, index: true },
+  rating: { type: Number, required: true, min: 1, max: 5 },
+  comment: { type: String, default: '', maxlength: 1000 }
+}, { timestamps: true });
+
+// User Session Schema (for refresh token / session revocation)
+const UserSessionSchema = new mongoose.Schema({
+  userId: { type: String, required: true, index: true },
+  tokenHash: { type: String, required: true, unique: true },
+  userAgent: { type: String, default: '' },
+  ipAddress: { type: String, default: '' },
+  revoked: { type: Boolean, default: false, index: true },
+  expiresAt: { type: Date, required: true, index: true }
 }, { timestamps: true });
 
 // Audit Log Schema
 const AuditLogSchema = new mongoose.Schema({
-  userId: { type: String, default: 'SYSTEM' },
+  userId: { type: String, default: 'SYSTEM', index: true },
   userName: { type: String, default: 'System Event' },
   userRole: { type: String, default: 'SYSTEM' },
-  action: { type: String, required: true },
+  action: { type: String, required: true, index: true },
   entityType: { type: String, required: true },
   entityId: { type: String, default: '' },
   details: { type: String, default: '' },
-  timestamp: { type: Date, default: Date.now }
+  timestamp: { type: Date, default: Date.now, index: true }
 }, { timestamps: true });
 
 export const MongoModels = {
@@ -176,5 +230,8 @@ export const MongoModels = {
   Prescription: mongoose.models.Prescription || mongoose.model('Prescription', PrescriptionSchema),
   MedicalRecord: mongoose.models.MedicalRecord || mongoose.model('MedicalRecord', MedicalRecordSchema),
   Notification: mongoose.models.Notification || mongoose.model('Notification', NotificationSchema),
+  Consultation: mongoose.models.Consultation || mongoose.model('Consultation', ConsultationSchema),
+  Feedback: mongoose.models.Feedback || mongoose.model('Feedback', FeedbackSchema),
+  UserSession: mongoose.models.UserSession || mongoose.model('UserSession', UserSessionSchema),
   AuditLog: mongoose.models.AuditLog || mongoose.model('AuditLog', AuditLogSchema)
 };

@@ -1,8 +1,13 @@
+import crypto from 'crypto';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import dbStore from '../models/store.js';
+import { verifyAuth, authorizeRoles } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// All receptionist operations require authenticated clinical/front-desk staff
+router.use(verifyAuth, authorizeRoles('RECEPTIONIST', 'DOCTOR', 'ADMIN'));
 
 // Receptionist Clinic Queue
 router.get('/queue', async (req, res) => {
@@ -11,11 +16,11 @@ router.get('/queue', async (req, res) => {
     const { date = todayStr, clinicId = 'clinic_1' } = req.query;
 
     const allToday = await dbStore.getAllAppointments({ clinicId });
-    
-    const checkedIn = allToday.filter(a => a.status === 'CHECKED_IN');
-    const inConsultation = allToday.filter(a => a.status === 'IN_CONSULTATION');
-    const upcoming = allToday.filter(a => ['CONFIRMED', 'PENDING', 'RESCHEDULED'].includes(a.status));
-    const completed = allToday.filter(a => a.status === 'COMPLETED');
+
+    const checkedIn = allToday.filter((a) => a.status === 'CHECKED_IN');
+    const inConsultation = allToday.filter((a) => a.status === 'IN_CONSULTATION');
+    const upcoming = allToday.filter((a) => ['CONFIRMED', 'PENDING', 'RESCHEDULED'].includes(a.status));
+    const completed = allToday.filter((a) => a.status === 'COMPLETED');
 
     res.json({
       date,
@@ -32,8 +37,8 @@ router.get('/queue', async (req, res) => {
       upcoming,
       completed
     });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+  } catch {
+    res.status(500).json({ error: 'Unable to load receptionist queue.' });
   }
 });
 
@@ -42,9 +47,13 @@ router.post('/check-in/:id', async (req, res) => {
   try {
     const updated = await dbStore.updateAppointmentStatus(req.params.id, {
       status: 'CHECKED_IN',
-      updatedBy: 'RECEPTIONIST'
+      updatedBy: req.user.role
     });
-    res.json({ success: true, message: 'Patient marked as Checked In and added to Doctor Waiting Queue.', appointment: updated });
+    res.json({
+      success: true,
+      message: 'Patient marked as Checked In and added to Doctor Waiting Queue.',
+      appointment: updated
+    });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -55,9 +64,13 @@ router.post('/call-in/:id', async (req, res) => {
   try {
     const updated = await dbStore.updateAppointmentStatus(req.params.id, {
       status: 'IN_CONSULTATION',
-      updatedBy: 'RECEPTIONIST'
+      updatedBy: req.user.role
     });
-    res.json({ success: true, message: 'Patient called into doctor consultation cabin.', appointment: updated });
+    res.json({
+      success: true,
+      message: 'Patient called into doctor consultation cabin.',
+      appointment: updated
+    });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -66,27 +79,40 @@ router.post('/call-in/:id', async (req, res) => {
 // Walk-in booking on behalf of patient
 router.post('/book', async (req, res) => {
   try {
-    const { name, email, phone, gender, dateOfBirth, doctorId, appointmentDate, startTime, consultationType, reasonForVisit } = req.body;
+    const {
+      name,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+      doctorId,
+      appointmentDate,
+      startTime,
+      consultationType,
+      reasonForVisit
+    } = req.body;
 
     if (!name || !doctorId || !appointmentDate || !startTime) {
       return res.status(400).json({ error: 'Patient name, doctor, date, and time slot are required.' });
     }
 
-    // Find or create patient
-    let patient = null;
-    const cleanEmail = email ? email.toLowerCase() : `walkin_${Date.now()}@medibook.ai`;
-    patient = await dbStore.findUserByEmail(cleanEmail);
+    const cleanEmail = email
+      ? String(email).trim().toLowerCase()
+      : `walkin_${Date.now()}_${crypto.randomInt(1000, 9999)}@patients.local`;
+    let patient = await dbStore.findUserByEmail(cleanEmail);
 
     if (!patient) {
-      const passwordHash = await bcrypt.hash('Password@123', 10);
+      // Never assign a hardcoded shared password to walk-in accounts
+      const randomPassword = crypto.randomBytes(18).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 10);
       patient = await dbStore.createUser({
-        name,
+        name: String(name).trim(),
         email: cleanEmail,
-        phone: phone || '+91 99999 00000',
+        phone: phone ? String(phone).trim() : '',
         passwordHash,
         role: 'PATIENT',
         gender: gender || 'Not Specified',
-        dateOfBirth: dateOfBirth || '1995-01-01'
+        dateOfBirth: dateOfBirth || ''
       });
     }
 
@@ -101,7 +127,7 @@ router.post('/book', async (req, res) => {
     });
 
     res.status(201).json({
-      message: 'Walk-in appointment booked successfully by Receptionist.',
+      message: 'Walk-in appointment booked successfully.',
       appointment: appt
     });
   } catch (error) {
@@ -110,6 +136,12 @@ router.post('/book', async (req, res) => {
     }
     res.status(400).json({ error: error.message });
   }
+});
+
+// Alias matching web api.js receptionist.walkIn path
+router.post('/walk-in', async (req, res, next) => {
+  req.url = '/book';
+  router.handle(req, res, next);
 });
 
 export default router;
