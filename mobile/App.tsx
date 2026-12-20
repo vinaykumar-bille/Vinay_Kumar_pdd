@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, StatusBar, Modal } from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import mobileApi from './src/services/api';
 import { Header } from './src/components/Header';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { DoctorSearchScreen } from './src/screens/DoctorSearchScreen';
@@ -22,6 +23,28 @@ const MainNavigator: React.FC = () => {
   const [bookingDoctor, setBookingDoctor] = useState<Doctor | null>(null);
   const [activeVideoAppt, setActiveVideoAppt] = useState<Appointment | null>(null);
   const [searchInitialDept, setSearchInitialDept] = useState<string>('All');
+  const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setUnreadNotifications(0);
+      return;
+    }
+    mobileApi.notifications
+      .getAll(user.id)
+      .then((items) => {
+        if (!active) return;
+        const count = Array.isArray(items) ? items.filter((n) => !n.read).length : 0;
+        setUnreadNotifications(count);
+      })
+      .catch(() => {
+        if (active) setUnreadNotifications(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, activeTab]);
 
   if (!user) {
     if (authView === 'register') {
@@ -57,6 +80,7 @@ const MainNavigator: React.FC = () => {
       <Header
         title="MediFlow AI"
         subtitle="Smart Healthcare & Appointments"
+        unreadCount={unreadNotifications}
         onNotificationPress={() => setActiveTab('appointments')}
       />
 

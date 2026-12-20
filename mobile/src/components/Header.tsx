@@ -17,7 +17,7 @@ export const Header: React.FC<HeaderProps> = ({
   showBack = false,
   onBack,
   onNotificationPress,
-  unreadCount = 2
+  unreadCount = 0
 }) => {
   const { user } = useAuth();
 
@@ -57,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#15324F',
     paddingTop: 48,
     paddingBottom: 16,
     paddingHorizontal: 16,
