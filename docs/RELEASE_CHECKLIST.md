@@ -12,8 +12,8 @@
 | Lightweight AI RAG + prompt-injection guards | `[x]` | 17/17 Python AI tests pass (mocked Ollama) |
 | Live MongoDB Atlas persistence verified | `[!]` | Blocked: `MONGODB_URI` not set locally |
 | Live Ollama (`llama3.2:3b`) runtime verified | `[!]` | Not live-tested in automated CI run |
-| `mobile/` 52 transitive npm audit findings resolved | `[ ]` | Requires Expo SDK upgrade evaluation |
-| Encrypted mobile token storage (`expo-secure-store`) | `[ ]` | Recommended before Play Store release |
+| `mobile/` Expo SDK 58 upgrade & audit cleanup | `[x]` | Reduced from `52` (`2` critical) to `4` (`0` critical) transitive findings; `expo-doctor` `20/20` |
+| Encrypted mobile token storage (`expo-secure-store`) | `[x]` | Implemented in `mobile/src/utils/secureStorage.ts` and `AuthContext.tsx` |
 | Outbound SMTP email verification & reset delivery | `[!]` | Blocked: SMTP provider credentials needed |
 | Android APK / AAB artifact generated | `[!]` | Blocked: requires `eas login` / `eas init` or local Android SDK |
 | Legal & clinical review of Privacy Policy / Terms / AI | `[!]` | Required before public patient launch |

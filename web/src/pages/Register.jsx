@@ -7,13 +7,13 @@ export const Register = () => {
   const [role, setRole] = useState('patient');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('Password@123');
-  const [confirmPassword, setConfirmPassword] = useState('Password@123');
-  const [gender, setGender] = useState('Male');
-  const [dateOfBirth, setDateOfBirth] = useState('1998-05-14');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [gender, setGender] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('Chennai');
-  const [termsConsent, setTermsConsent] = useState(true);
+  const [city, setCity] = useState('');
+  const [termsConsent, setTermsConsent] = useState(false);
 
   // Doctor specific fields
   const [department, setDepartment] = useState('General Medicine');

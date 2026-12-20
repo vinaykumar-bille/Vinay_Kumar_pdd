@@ -4,6 +4,20 @@ All notable technical changes, security remediations, branding updates, and arch
 
 ---
 
+## [1.4.1] - 2026-12-21 (Branch: `development/phase-2` — Runtime Debug Audit)
+
+### Security, Dependency & Documentation Fixes
+- **`web/src/pages/Register.jsx`**: Removed hardcoded `Password@123`, `1998-05-14`, `Male`, `Chennai`, and pre-checked `termsConsent: true` defaults.
+- **`render.yaml`**: Fixed Python AI service `healthCheckPath` from `/health` to `/api/ai/health`.
+- **Safe `npm audit fix` (no `--force`)**:
+  - `backend/`: `10` (`3` critical, `5` high) → `4` (`2` critical, `0` high, `2` moderate).
+  - `web/`: `14` (`1` critical, `8` high) → `4` (`1` critical, `1` high, `2` moderate).
+  - `mobile/`: `4` (`0` critical, `1` high) → `3` (`0` critical, `0` high, `3` moderate).
+- **Updated outdated SDK 51 docs**: `ARCHITECTURE.md`, `MOBILE_BUILD_GUIDE.md`, `RELEASE_CHECKLIST.md`, `SECURITY_AUDIT.md`, `TEST_REPORT.md`.
+- **Added `docs/FINAL_DEBUG_REPORT.md`** documenting all discovered issues, root causes, live probes, and remaining blockers.
+
+---
+
 ## [1.4.0] - 2026-12-21 (Branch: `development/phase-2` — Expo SDK 58 Upgrade)
 
 ### Mobile Upgraded from Expo SDK 51 to SDK 58

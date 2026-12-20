@@ -26,8 +26,8 @@
 
 ## Open Items Requiring Follow-Up
 
-1. **`mobile/` Dependency Vulnerabilities:** `npm ci --prefix mobile` reported **52 transitive audit findings** (`7` low, `29` moderate, `14` high, `2` critical) tied to Expo SDK 51 / React Native `0.74`. Evaluate upgrading to a newer Expo SDK in a dedicated branch.
-2. **Mobile Token Storage:** Migrate in-memory token state to `expo-secure-store` (encrypted Android Keystore / iOS Keychain) for persistent authenticated mobile sessions.
+1. **Remaining Dependency Vulnerabilities:** Upgraded `mobile/` to Expo SDK 58 (reduced from `52` to `4` transitive findings, `0` critical); see `docs/FINAL_DEBUG_REPORT.md` for latest `npm audit fix` counts across `backend/`, `web/`, and `mobile/`.
+2. **Mobile Token Storage:** Encrypted `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`) is now implemented in `mobile/src/utils/secureStorage.ts` and wired into `AuthContext.tsx`.
 3. **Web Token Storage:** Consider moving JWTs from `localStorage` to `HttpOnly; Secure; SameSite=Lax` cookies with CSRF protection for stronger XSS resistance.
 4. **Outbound Email Delivery:** Configure an authorized SMTP provider (`SMTP_HOST`, credentials via secret manager) to actually deliver email verification and password reset links.
 5. **Real File Storage:** Medical record routes currently validate metadata/URLs; integrate private encrypted object storage (signed URLs) before storing real diagnostic PDFs/images.

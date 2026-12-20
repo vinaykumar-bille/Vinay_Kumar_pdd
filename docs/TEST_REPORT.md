@@ -15,7 +15,7 @@
 | Python AI, Ollama & RAG Tests | `python test_ai.py` (Python 3.11) | 17 | 0 | Mocked Ollama responses; RAG WHO citation check, no fabrication, prompt-injection guard, multilingual validation |
 | Web Production Build | `npm run build:web` | 1/1 | 0 | Built in `7.78s`; 0 chunk-size warnings after `manualChunks` splitting (`index-j4bR-TSF.js` `478.22 kB`) |
 | Mobile TypeScript Check | `cd mobile && npx tsc --noEmit` | 1/1 | 0 | Exit code `0` |
-| Expo Config Verification | `cd mobile && npx expo config --type public` | 1/1 | 0 | Loaded `MediFlow AI` SDK 51 config |
+| Expo Config & Doctor | `cd mobile && npx expo-doctor` | 20/20 | 0 | Verified `MediFlow AI` Expo SDK 58 config |
 
 **Total Automated Tests Executed:** **57 Passed, 0 Failed** (`24` backend unit + `16` backend HTTP security/integration + `17` Python AI/RAG).
 

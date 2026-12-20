@@ -26,7 +26,7 @@ services:
     rootDir: ai-service
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
+    healthCheckPath: /api/ai/health
     envVars:
       - key: OLLAMA_URL
         sync: false

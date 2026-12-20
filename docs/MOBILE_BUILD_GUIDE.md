@@ -5,7 +5,7 @@
 - **App Name:** MediFlow AI
 - **Package Identifier:** `com.mediflow.ai`
 - **Version:** `1.0.0`
-- **Expo SDK:** `~51.0.0` (React Native `0.74.5`)
+- **Expo SDK:** `~58.1.4` (React Native `0.88.2`, React `19.3.0`, TypeScript `~6.0.3`, `expo-secure-store` `~58.0.4`)
 - **Icons & Splash:** `mobile/assets/icon.png`, `adaptive-icon.png`, `splash.png`
 - **EAS Build Profiles:** [mobile/eas.json](file:///c:/Users/Admin/Downloads/VINAY APP/mobile/eas.json) (`development`, `preview` APK, `production` AAB)
 
