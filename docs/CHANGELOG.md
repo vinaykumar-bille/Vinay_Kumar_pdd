@@ -4,6 +4,25 @@ All notable technical changes, security remediations, branding updates, and arch
 
 ---
 
+## [1.4.0] - 2026-12-21 (Branch: `development/phase-2` — Expo SDK 58 Upgrade)
+
+### Mobile Upgraded from Expo SDK 51 to SDK 58
+- **Core Dependencies (`mobile/package.json` & `mobile/package-lock.json`)**:
+  - Upgraded `expo` `~51.0.0` → `~58.1.4`, `react` `18.2.0` → `19.3.0`, `react-native` `0.74.5` → `0.88.2`, `expo-status-bar` `~1.12.1` → `~58.0.6`, `@babel/core` `^7.25.2`, `@types/react` `~19.3.0`, and `typescript` `~6.0.3`.
+  - Added `expo-secure-store` `~58.0.4` for encrypted on-device JWT/session storage (`mobile/src/utils/secureStorage.ts`, wired into `mobile/src/context/AuthContext.tsx`).
+  - Removed obsolete SDK 51 `metro` and `@react-native-community/cli-server-api` workaround pins (SDK 58 bundles `@expo/metro`).
+  - Total `mobile/` packages reduced from `1,692` to `498`; `npm audit` findings reduced from **52** (`2` critical, `14` high, `29` moderate, `7` low) to **4** (`0` critical, `1` high, `3` moderate, `0` low).
+- **SDK 58 Compatibility & Branding Fixes**:
+  - `mobile/App.tsx`: Removed deprecated `backgroundColor` prop from `<StatusBar>` (RN 0.88 edge-to-edge); updated header title to `MediFlow AI`.
+  - `mobile/app.json`: Registered `expo-secure-store` plugin and removed deprecated top-level `splash` field.
+
+### Verification Results
+- `npx tsc --noEmit` (`mobile/`): Passed (exit code `0`).
+- `npx expo install --check`: `Dependencies are up to date` (exit code `0`).
+- `npx expo-doctor`: **20/20 checks passed. No issues detected!**
+
+---
+
 ## [1.3.0] - 2026-12-20 (Branch: `development/phase-2` — Milestones 3–5)
 
 ### Backend Security, Auth & Database Schema Hardening

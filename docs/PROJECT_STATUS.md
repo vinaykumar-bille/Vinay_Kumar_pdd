@@ -15,7 +15,7 @@ Current operational and deployment status for **MediFlow AI — AI-Powered Smart
 | **Python AI, Ollama & RAG Service** | Ready (mocked Ollama) | `python test_ai.py` (Python 3.11) | **17 Passed, 0 Failed** |
 | **Combined Automated Suite** | Ready | `npm test` | **57 Passed, 0 Failed** |
 | **Web Frontend Build** | Ready (code-split) | `npm run build:web` | **Built in 7.78s, 0 errors, 0 chunk warnings** |
-| **Mobile TypeScript** | Ready | `cd mobile && npx tsc --noEmit` | **Clean, 0 errors** |
+| **Mobile Expo SDK 58** | Ready | `npx tsc --noEmit && npx expo-doctor` | **0 TS errors, 20/20 Expo Doctor, 4 audit (0 critical)** |
 | **MongoDB Atlas Live DB** | Blocked externally | Needs `MONGODB_URI` | **In-memory dev mode (`connected: false`)** |
 | **Ollama Local LLM** | Integrated (offline mocked tests) | `llama3.2:3b` + RAG + safety guard | **Not live-tested in this run** |
 

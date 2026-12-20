@@ -15,7 +15,7 @@ Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs l
 | Phase | Area | Status | Notes |
 |---|---|---|---|
 | **1** | Complete Repository Audit | `[x]` | Audited web, mobile, backend, AI service, CI, lockfiles, and `origin/security/phase-1-hardening`. |
-| **2** | Dependency & Environment Verification | `[~]` | `mobile/package-lock.json` repaired & clean `npm ci` passed (`0` warnings); CI upgraded to Node 22 LTS. `mobile/` has 52 transitive `npm audit` findings from Expo SDK 51 / RN 0.74. |
+| **2** | Dependency & Environment Verification | `[x]` | Expo SDK 58 (`58.1.4`) installed (`498` pkgs), `expo-doctor` **20/20**, `expo install --check` clean; audit reduced from `52` → `4` (`0` critical). |
 | **3** | Backend Development | `[x]` | Hardened `server.js` (CORS, Socket.IO JWT auth, seed reset lock, graceful shutdown, security headers, auth rate limiter, `/api/docs/openapi.json`). |
 | **4** | MongoDB Atlas Database | `[!]` | Schemas, `Consultation`/`Feedback`/`UserSession`, indexes, and partial unique active-booking constraint complete. Live Atlas verification **blocked** until `MONGODB_URI` is provided. |
 | **5** | Authentication & Security | `[x]` | Closed privilege escalation on `/register`, unauthenticated `/reset-password` (now SHA-256 single-use expiring tokens), hardcoded `JWT_SECRET`, unprotected `notifications`/`receptionist`/`analytics` routes, doctor ownership on `PUT /doctors/:id`, NoSQL input sanitization, CSV formula neutralization. |

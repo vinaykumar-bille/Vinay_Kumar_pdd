@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Role } from '../types';
 import mobileApi, { DEMO_MODE, setAuthToken } from '../services/api';
+import { saveSession, loadSession, clearSession } from '../utils/secureStorage';
 
 interface AuthContextType {
   user: User | null;
@@ -22,6 +23,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Restore encrypted session from device SecureStore on startup
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const stored = await loadSession();
+      if (!mounted) return;
+      if (stored.token && stored.userJson) {
+        try {
+          const parsedUser: User = JSON.parse(stored.userJson);
+          setAuthToken(stored.token);
+          setToken(stored.token);
+          setUser(parsedUser);
+        } catch {
+          await clearSession();
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const login = async (email: string, selectedRole?: string, password?: string) => {
     if (!email || !password) {
       throw new Error('Please enter both your email address and password.');
@@ -36,6 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(userObj);
       setToken(data.token);
       setAuthToken(data.token);
+      await saveSession(data.token, JSON.stringify(userObj));
       return userObj;
     } finally {
       setLoading(false);
@@ -51,6 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (data.token) {
         setToken(data.token);
         setAuthToken(data.token);
+        await saveSession(data.token, JSON.stringify(userObj));
       }
       return userObj;
     } finally {
@@ -61,6 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setToken(null);
+    clearSession();
     mobileApi.auth.logout();
   };
 
@@ -82,7 +108,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateUser = (data: Partial<User>) => {
     if (user) {
-      setUser({ ...user, ...data });
+      const updated = { ...user, ...data };
+      setUser(updated);
+      if (token) {
+        saveSession(token, JSON.stringify(updated));
+      }
     }
   };
 

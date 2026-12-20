@@ -51,12 +51,12 @@ const MainNavigator: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0284c7" />
+      <StatusBar barStyle="light-content" />
 
       {/* Branded Header */}
       <Header
-        title="MediBook AI"
-        subtitle="Book Smarter. Consult Better. Stay Healthier."
+        title="MediFlow AI"
+        subtitle="Smart Healthcare & Appointments"
         onNotificationPress={() => setActiveTab('appointments')}
       />
 

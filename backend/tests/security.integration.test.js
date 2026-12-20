@@ -27,8 +27,8 @@ const request = async (method, path, { body, token } = {}) => {
 
 const getNextMonday = () => {
   const d = new Date();
-  d.setDate(d.getDate() + 7);
-  while (d.getDay() !== 1) d.setDate(d.getDate() + 1);
+  d.setUTCDate(d.getUTCDate() + 7);
+  while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().split('T')[0];
 };
 
