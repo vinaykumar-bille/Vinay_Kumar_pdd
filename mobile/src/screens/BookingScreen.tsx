@@ -18,6 +18,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({ doctor, onSuccess,
   const [selectedSlot, setSelectedSlot] = useState<string>('');
   const [symptoms, setSymptoms] = useState('');
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [slotsError, setSlotsError] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [successAppt, setSuccessAppt] = useState<Appointment | null>(null);
@@ -48,11 +49,13 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({ doctor, onSuccess,
   const fetchSlots = async (date: string) => {
     setLoadingSlots(true);
     setSelectedSlot('');
+    setSlotsError('');
     try {
       const data = await mobileApi.doctors.getAvailability(doctor.id, date);
-      setAvailableSlots(data.availableSlots || ["09:00 AM", "10:00 AM", "11:30 AM", "02:00 PM", "03:30 PM"]);
-    } catch (e) {
-      setAvailableSlots(["09:00 AM", "10:00 AM", "11:30 AM", "02:00 PM", "03:30 PM"]);
+      setAvailableSlots(Array.isArray(data?.availableSlots) ? data.availableSlots : []);
+    } catch (e: any) {
+      setAvailableSlots([]);
+      setSlotsError(e?.message || 'Unable to fetch real-time availability from server.');
     } finally {
       setLoadingSlots(false);
     }
@@ -179,7 +182,14 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({ doctor, onSuccess,
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>3. Choose Available Time Slot</Text>
             {loadingSlots ? (
-              <ActivityIndicator color="#0284c7" style={{ padding: 20 }} />
+              <ActivityIndicator color="#087F8C" style={{ padding: 20 }} />
+            ) : slotsError ? (
+              <View style={styles.errorBox}>
+                <Text style={styles.errorText}>{slotsError}</Text>
+                <TouchableOpacity onPress={() => fetchSlots(selectedDate)} style={{ marginTop: 8 }}>
+                  <Text style={{ color: '#087F8C', fontWeight: '700', fontSize: 12 }}>Retry Loading Slots</Text>
+                </TouchableOpacity>
+              </View>
             ) : availableSlots.length === 0 ? (
               <Text style={styles.noSlotsText}>No vacant slots on this date. Please pick another date.</Text>
             ) : (

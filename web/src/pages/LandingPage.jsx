@@ -61,10 +61,10 @@ export const LandingPage = () => {
         setSpecializationsList(specs);
         if (overview) {
           setStats({
-            doctors: overview.totalDoctors || docs.length || 8,
-            specializations: specs.length || 10,
-            appointments: overview.totalAppointments || 42,
-            clinics: overview.totalClinics || 2
+            doctors: overview.totalDoctors ?? docs.length ?? 0,
+            specializations: specs.length ?? 0,
+            appointments: overview.totalAppointments ?? 0,
+            clinics: overview.totalClinics ?? 0
           });
         }
       } catch (err) {

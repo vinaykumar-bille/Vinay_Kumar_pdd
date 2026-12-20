@@ -4,6 +4,43 @@ All notable technical changes, security remediations, branding updates, and arch
 
 ---
 
+## [1.2.2] - 2026-12-20 (Branch: `development/phase-2` — Tasks 1 & 2)
+
+### Removed Unsafe Demo & Fallback Data (Web & Mobile)
+- **`mobile/src/services/api.ts`**:
+  - Removed all fabricated production datasets (`FALLBACK_DOCTORS`, `fallbackAppointments`, `fallbackPrescriptions`, fake medical records, fake notifications, fake availability slots, and fake offline AI triage confidence `0.92`).
+  - Added explicit development-only `DEMO_MODE` flag (`__DEV__ && EXPO_PUBLIC_DEMO_MODE === 'true'`), defaulting to `false` in production.
+  - Added `formatApiError()` distinguishing HTTP server errors, timeouts, and unreachable backend errors; removed default `Password@123` parameter from `auth.login()`; added `auth.logout()`.
+- **`mobile/src/context/AuthContext.tsx` & `mobile/src/screens/LoginScreen.tsx`**:
+  - Removed default `Password@123` password, pre-filled shared credentials, and unconditional 1-click demo login buttons.
+  - Gated `demoLogin()` strictly behind `DEMO_MODE` (throws outside explicit dev demo mode).
+  - Updated `LoginScreen.tsx` to use clean MediFlow Navy (`#15324F`) / Teal (`#087F8C`) styling with rectangular `rounded` corners and no emojis.
+- **Mobile Screens Error/Empty States & Cleanup**:
+  - Updated `HomeScreen.tsx`, `DoctorSearchScreen.tsx`, `AppointmentsListScreen.tsx`, `PrescriptionsScreen.tsx`, and `BookingScreen.tsx` to show explicit network/server error messages with Retry buttons instead of silently displaying empty states or fake data.
+  - Removed fake slot fallbacks in `BookingScreen.tsx`, fake `doc.rating` displays in `HomeScreen.tsx` and `DoctorSearchScreen.tsx`, hardcoded `'Vinay Kumar'` fallback in `HomeScreen.tsx`, and hardcoded past date `'2026-10-28'` in `AppointmentsListScreen.tsx`.
+- **`web/src/utils/api.js`**:
+  - Removed the entire `healthnet_mock_db` `localStorage` mock database and all silent fallback handlers.
+  - Configured `API_BASE_URL` via `import.meta.env.VITE_API_URL` (instead of hardcoded localhost) and added explicit `DEMO_MODE = Boolean(import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true')`.
+  - Added `api.specializations` alias (fixing `api.specializations.getAll()` in `LandingPage.jsx`) and removed hardcoded fallback overview counts (`|| 8`, `|| 10`, `|| 42`, `|| 2`) from `LandingPage.jsx`.
+- **`web/src/context/AuthContext.jsx` & `web/src/pages/Login.jsx`**:
+  - Required both `medibook_active_user` and `medibook_jwt_token` on session restore; cleared stale user profiles lacking a JWT.
+  - Removed default `Password@123` password and unconditional quick-demo login; gated dev demo access strictly behind `VITE_DEMO_MODE=true`; aligned dev demo emails with backend seed accounts; rebranded portal to **MediFlow AI** with Navy/Teal styling and no emojis.
+- **`mobile/.env.example` & `web/.env.example`**:
+  - Documented `EXPO_PUBLIC_DEMO_MODE=false` and `VITE_DEMO_MODE=false` (local `.env` files untouched).
+
+### Verification Results
+- `npx tsc --noEmit` (`mobile/`): Passed (exit code 0).
+- `npm run build:web`: Built cleanly in 15.51s (0 errors; JS bundle reduced from `1,068.55 kB` to `1,051.25 kB`).
+- `node backend/tests/api.test.js`: 24 Passed, 0 Failed.
+- `ai-service/test_ai.py` (Python 3.11, mocked Ollama): 13 Passed, 0 Failed.
+
+### Remaining Security Findings Queued for Tasks 3–6
+- `backend/server.js`: Unauthenticated `POST /api/seed/reset`, open `cors({ origin: '*' })`, unauthenticated Socket.IO room `join`.
+- `backend/src/routes/authRoutes.js`: Unauthenticated `/reset-password`, client-supplied `role` allowed on `/register`, email enumeration & default password disclosure in `/forgot-password`.
+- MongoDB Atlas live connection verification and `origin/security/phase-1-hardening` review queued for Tasks 3–4.
+
+---
+
 ## [1.2.1] - 2026-12-20 (Branch: `development/phase-2` — Milestone 1)
 
 ### Dependency Lock File & GitHub Actions CI Repairs

@@ -16,6 +16,7 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(initialDepartment);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const departments = [
     "All", "Cardiology", "Orthopedics", "Neurology", "Dermatology", "ENT", "Pediatrics", "General Medicine"
@@ -27,11 +28,13 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
 
   const fetchDoctors = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await mobileApi.doctors.getAll(selectedDept === 'All' ? undefined : selectedDept);
-      setDoctors(data);
-    } catch (e) {
-      console.error(e);
+      setDoctors(Array.isArray(data) ? data : []);
+    } catch (e: any) {
+      setDoctors([]);
+      setError(e?.message || 'Unable to load doctors from the server.');
     } finally {
       setLoading(false);
     }
@@ -87,7 +90,15 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
       {/* Doctor Cards */}
       <ScrollView contentContainerStyle={styles.listContent}>
         {loading ? (
-          <ActivityIndicator color="#0284c7" size="large" style={{ marginTop: 40 }} />
+          <ActivityIndicator color="#087F8C" size="large" style={{ marginTop: 40 }} />
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyTitle, { color: '#b91c1c' }]}>Unable to load doctors</Text>
+            <Text style={styles.emptySub}>{error}</Text>
+            <TouchableOpacity onPress={fetchDoctors} style={[styles.bookBtn, { marginTop: 12, backgroundColor: '#15324F' }]}>
+              <Text style={styles.bookBtnText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
         ) : filteredDoctors.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>🩺</Text>
@@ -104,7 +115,6 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
                   <Text style={styles.docSpec}>{doc.specialization}</Text>
                   <Text style={styles.docDept}>Department: {doc.department}</Text>
                   <View style={styles.tagRow}>
-                    <Text style={styles.tagChip}>⭐ {doc.rating || 4.9}</Text>
                     <Text style={styles.tagChip}>{doc.experience} Yrs Experience</Text>
                     <Text style={styles.feeChip}>₹{doc.fees}</Text>
                   </View>

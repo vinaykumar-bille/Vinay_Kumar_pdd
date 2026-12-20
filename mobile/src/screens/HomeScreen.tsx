@@ -43,6 +43,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [upcomingAppointment, setUpcomingAppointment] = useState<Appointment | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -52,20 +53,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   const loadData = async () => {
+    setError('');
     try {
       const [allDocs, allAppts] = await Promise.all([
         mobileApi.doctors.getAll(),
-        mobileApi.appointments.getAll(user?.id),
+        user?.id ? mobileApi.appointments.getAll(user.id) : Promise.resolve([] as Appointment[]),
       ]);
-      setDoctors(allDocs.slice(0, 5));
+      setDoctors(Array.isArray(allDocs) ? allDocs.slice(0, 5) : []);
 
       // Find first active or upcoming appointment
-      const active = allAppts.find(
-        (a) => a.status === 'Approved' || a.status === 'CONFIRMED' || a.status === 'PENDING'
-      );
+      const active = Array.isArray(allAppts)
+        ? allAppts.find(
+            (a) => a.status === 'Approved' || a.status === 'CONFIRMED' || a.status === 'PENDING'
+          )
+        : null;
       setUpcomingAppointment(active || null);
-    } catch (e) {
-      console.error('Error loading home data:', e);
+    } catch (e: any) {
+      setError(e?.message || 'Unable to load healthcare data from the server.');
+      setDoctors([]);
+      setUpcomingAppointment(null);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -91,11 +97,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <View style={styles.greetingBar}>
         <View>
           <Text style={styles.greetingText}>{getGreeting()},</Text>
-          <Text style={styles.userNameText}>{user?.name || 'Vinay Kumar'}</Text>
+          <Text style={styles.userNameText}>{user?.name || 'Patient'}</Text>
         </View>
         <TouchableOpacity style={styles.avatarButton} onPress={onNavigateAppointments}>
           <Text style={styles.avatarButtonText}>
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'V'}
+            {user?.name ? user.name.charAt(0).toUpperCase() : 'P'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -239,7 +245,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       {loading ? (
-        <ActivityIndicator color="#0284c7" size="large" style={{ marginVertical: 20 }} />
+        <ActivityIndicator color="#087F8C" size="large" style={{ marginVertical: 20 }} />
+      ) : error ? (
+        <View style={{ backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 8, padding: 14, marginBottom: 12 }}>
+          <Text style={{ fontSize: 12, color: '#b91c1c', fontWeight: '600', marginBottom: 8 }}>{error}</Text>
+          <TouchableOpacity onPress={loadData} style={{ alignSelf: 'flex-start', backgroundColor: '#15324F', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : doctors.length === 0 ? (
+        <View style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, padding: 18, alignItems: 'center', marginBottom: 12 }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#15324F' }}>No doctors available</Text>
+          <Text style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Pull down to refresh once doctors are added on the server.</Text>
+        </View>
       ) : (
         doctors.map((doc) => (
           <View key={doc.id} style={styles.doctorCard}>
@@ -247,10 +265,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <View style={styles.doctorInfo}>
               <View style={styles.docHeaderRow}>
                 <Text style={styles.docName}>{doc.name}</Text>
-                <Text style={styles.docRating}>⭐ {doc.rating}</Text>
+                <Text style={[styles.docRating, { color: '#087F8C' }]}>{doc.experience} yrs</Text>
               </View>
               <Text style={styles.docSpecialty}>{doc.specialization}</Text>
-              <Text style={styles.docDept}>{doc.department} • {doc.experience} yrs exp</Text>
+              <Text style={styles.docDept}>{doc.department}</Text>
               <View style={styles.docBottomRow}>
                 <Text style={styles.docFee}>₹{doc.fees} <Text style={styles.feeSub}>consultation</Text></Text>
                 <TouchableOpacity

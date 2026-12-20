@@ -9,29 +9,20 @@ interface LoginScreenProps {
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateRegister }) => {
-  const { login, demoLogin, loading } = useAuth();
+  const { login, demoLogin, loading, isDemoModeEnabled } = useAuth();
   const [selectedRole, setSelectedRole] = useState<'patient' | 'doctor' | 'receptionist' | 'admin'>('patient');
-  const [email, setEmail] = useState('vinay@gmail.com');
-  const [password, setPassword] = useState('Password@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
   const handleRoleSelect = (role: 'patient' | 'doctor' | 'receptionist' | 'admin') => {
     setSelectedRole(role);
     setError('');
-    if (role === 'patient') {
-      setEmail('vinay@gmail.com');
-    } else if (role === 'doctor') {
-      setEmail('amit.verma@saveethamedicalcollege.com');
-    } else if (role === 'receptionist') {
-      setEmail('reception@saveethahospital.com');
-    } else if (role === 'admin') {
-      setEmail('admin@gmail.com');
-    }
   };
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
-      setError('Please provide email and password.');
+    if (!email.trim() || !password) {
+      setError('Please provide both email address and password.');
       return;
     }
     setError('');
@@ -39,7 +30,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
       await login(email.trim(), selectedRole, password);
       onSuccess();
     } catch (err: any) {
-      setError(err.message || 'Login failed.');
+      setError(err.message || 'Login failed. Please verify your credentials.');
     }
   };
 
@@ -49,7 +40,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
       await demoLogin(role);
       onSuccess();
     } catch (err: any) {
-      setError(err.message || 'Demo login failed.');
+      setError(err.message || 'Demo login is unavailable.');
     }
   };
 
@@ -57,12 +48,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
         <View style={styles.headerArea}>
-          <Text style={styles.icon}>🩺</Text>
+          <View style={styles.brandBadge}>
+            <Text style={styles.brandBadgeText}>MF</Text>
+          </View>
           <Text style={styles.brandTitle}>MediFlow AI</Text>
-          <Text style={styles.tagline}>Book Smarter. Consult Better. Stay Healthier.</Text>
+          <Text style={styles.tagline}>Sign in to manage appointments and healthcare records.</Text>
         </View>
 
-        {/* 4-Role Switcher Tabs */}
         <View style={styles.roleTabs}>
           {(['patient', 'doctor', 'receptionist', 'admin'] as const).map(role => (
             <TouchableOpacity
@@ -72,39 +64,42 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
                 styles.roleTab,
                 selectedRole === role && styles.roleTabActive
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Select ${role} role`}
             >
               <Text style={[
                 styles.roleTabText,
                 selectedRole === role && styles.roleTabTextActive
               ]}>
-                {role.charAt(0).toUpperCase() + role.slice(1)}
+                {role === 'receptionist' ? 'Staff' : role.charAt(0).toUpperCase() + role.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* Presentation Demo Quick-Logins */}
-        <View style={styles.quickLoginBox}>
-          <Text style={styles.quickLoginLabel}>⚡ 1-Click Presentation Access:</Text>
-          <View style={styles.quickButtonsRow}>
-            <TouchableOpacity onPress={() => handleQuickDemo('PATIENT')} style={styles.demoBtn}>
-              <Text style={styles.demoBtnText}>Patient</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => handleQuickDemo('DOCTOR')} style={styles.demoBtn}>
-              <Text style={styles.demoBtnText}>Doctor</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => handleQuickDemo('RECEPTIONIST')} style={styles.demoBtn}>
-              <Text style={styles.demoBtnText}>Reception</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => handleQuickDemo('ADMIN')} style={styles.demoBtn}>
-              <Text style={styles.demoBtnText}>Admin</Text>
-            </TouchableOpacity>
+        {isDemoModeEnabled ? (
+          <View style={styles.quickLoginBox}>
+            <Text style={styles.quickLoginLabel}>Development Demo Accounts (EXPO_PUBLIC_DEMO_MODE=true)</Text>
+            <View style={styles.quickButtonsRow}>
+              <TouchableOpacity onPress={() => handleQuickDemo('PATIENT')} style={styles.demoBtn}>
+                <Text style={styles.demoBtnText}>Patient</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleQuickDemo('DOCTOR')} style={styles.demoBtn}>
+                <Text style={styles.demoBtnText}>Doctor</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleQuickDemo('RECEPTIONIST')} style={styles.demoBtn}>
+                <Text style={styles.demoBtnText}>Staff</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleQuickDemo('ADMIN')} style={styles.demoBtn}>
+                <Text style={styles.demoBtnText}>Admin</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        ) : null}
 
         {error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>⚠️ {error}</Text>
+          <View style={styles.errorBox} accessibilityRole="alert">
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
 
@@ -115,8 +110,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
+            autoComplete="email"
             keyboardType="email-address"
-            placeholder="name@domain.com"
+            placeholder="name@example.com"
+            placeholderTextColor="#94a3b8"
           />
         </View>
 
@@ -127,17 +124,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            placeholder="••••••••"
+            autoComplete="password"
+            placeholder="Enter your password"
+            placeholderTextColor="#94a3b8"
           />
         </View>
 
         <TouchableOpacity
-          style={styles.submitBtn}
+          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
           onPress={handleLogin}
           disabled={loading}
+          accessibilityRole="button"
         >
           {loading ? (
-            <ActivityIndicator color="#ffffff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.submitBtnText}>Sign In as {selectedRole.toUpperCase()}</Text>
           )}
@@ -146,7 +146,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
         <View style={styles.footerRow}>
           <Text style={styles.footerText}>New to MediFlow AI? </Text>
           <TouchableOpacity onPress={onNavigateRegister}>
-            <Text style={styles.footerLink}>Register Patient Account</Text>
+            <Text style={styles.footerLink}>Register</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -157,81 +157,87 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigateR
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F5F7F9',
     justifyContent: 'center',
     padding: 20,
     paddingTop: 48,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
   },
   headerArea: {
     alignItems: 'center',
     marginBottom: 20,
   },
-  icon: {
-    fontSize: 40,
-    marginBottom: 6,
+  brandBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: '#15324F',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  brandBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   brandTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#0f172a',
-    letterSpacing: -0.5,
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#15324F',
   },
   tagline: {
     fontSize: 12,
     color: '#64748b',
     textAlign: 'center',
     marginTop: 4,
-    fontWeight: '500',
   },
   roleTabs: {
     flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
-    borderRadius: 14,
+    backgroundColor: '#F5F7F9',
+    borderRadius: 8,
     padding: 4,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
   roleTab: {
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 6,
   },
   roleTabActive: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#15324F',
   },
   roleTabText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748b',
+    color: '#475569',
   },
   roleTabTextActive: {
-    color: '#ffffff',
+    color: '#FFFFFF',
   },
   quickLoginBox: {
-    backgroundColor: '#f0fdf4',
+    backgroundColor: '#f0f9fa',
     borderWidth: 1,
-    borderColor: '#bbf7d0',
-    borderRadius: 14,
+    borderColor: '#99d6dc',
+    borderRadius: 8,
     padding: 10,
     marginBottom: 16,
   },
   quickLoginLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#166534',
-    marginBottom: 6,
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#15324F',
+    marginBottom: 8,
   },
   quickButtonsRow: {
     flexDirection: 'row',
@@ -239,28 +245,28 @@ const styles = StyleSheet.create({
   },
   demoBtn: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#FFFFFF',
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 6,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#86efac',
+    borderColor: '#087F8C',
   },
   demoBtnText: {
     fontSize: 10,
-    fontWeight: '800',
-    color: '#15803d',
+    fontWeight: '700',
+    color: '#087F8C',
   },
   errorBox: {
     backgroundColor: '#fef2f2',
     borderWidth: 1,
     borderColor: '#fecaca',
-    borderRadius: 12,
+    borderRadius: 8,
     padding: 10,
     marginBottom: 14,
   },
   errorText: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#b91c1c',
     fontWeight: '600',
   },
@@ -270,38 +276,35 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#334155',
+    color: '#202B36',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 14,
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#0f172a',
-    backgroundColor: '#f8fafc',
+    color: '#202B36',
+    backgroundColor: '#FFFFFF',
   },
   submitBtn: {
-    backgroundColor: '#0284c7',
-    paddingVertical: 14,
-    borderRadius: 16,
+    backgroundColor: '#087F8C',
+    paddingVertical: 13,
+    borderRadius: 8,
     alignItems: 'center',
     marginTop: 8,
-    shadowColor: '#0284c7',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
+  },
+  submitBtnDisabled: {
+    opacity: 0.7,
   },
   submitBtnText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    fontWeight: '700',
   },
   footerRow: {
     flexDirection: 'row',
@@ -314,8 +317,8 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 12,
-    color: '#0284c7',
-    fontWeight: '800',
+    color: '#087F8C',
+    fontWeight: '700',
   },
 });
 

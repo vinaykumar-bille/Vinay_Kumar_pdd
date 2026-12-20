@@ -13,11 +13,18 @@ export const AppointmentsListScreen: React.FC<AppointmentsListScreenProps> = ({ 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [filterTab, setFilterTab] = useState<'All' | 'Active' | 'Completed' | 'Cancelled'>('All');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const getTomorrowDate = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  };
 
   // Reschedule Modal State
   const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
-  const [newDate, setNewDate] = useState('2026-10-28');
-  const [newSlot, setNewSlot] = useState('11:00 AM');
+  const [newDate, setNewDate] = useState(getTomorrowDate());
+  const [newSlot, setNewSlot] = useState('');
   const [rescheduleReason, setRescheduleReason] = useState('Personal schedule conflict');
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
 
@@ -32,11 +39,13 @@ export const AppointmentsListScreen: React.FC<AppointmentsListScreenProps> = ({ 
 
   const loadAppointments = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await mobileApi.appointments.getAll(user?.id);
-      setAppointments(data);
-    } catch (e) {
-      console.error(e);
+      setAppointments(Array.isArray(data) ? data : []);
+    } catch (e: any) {
+      setAppointments([]);
+      setError(e?.message || 'Unable to load appointments from the server.');
     } finally {
       setLoading(false);
     }
@@ -96,7 +105,15 @@ export const AppointmentsListScreen: React.FC<AppointmentsListScreenProps> = ({ 
 
       <ScrollView contentContainerStyle={styles.listContent}>
         {loading ? (
-          <ActivityIndicator color="#0284c7" size="large" style={{ marginTop: 40 }} />
+          <ActivityIndicator color="#087F8C" size="large" style={{ marginTop: 40 }} />
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyTitle, { color: '#b91c1c' }]}>Unable to load appointments</Text>
+            <Text style={styles.emptySub}>{error}</Text>
+            <TouchableOpacity onPress={loadAppointments} style={[styles.modalSubmitBtn, { marginTop: 12, backgroundColor: '#15324F' }]}>
+              <Text style={styles.modalSubmitBtnText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
         ) : filteredAppointments.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>📅</Text>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import mobileApi from '../services/api';
 import { Prescription } from '../types';
@@ -8,6 +8,7 @@ export const PrescriptionsScreen: React.FC = () => {
   const { user } = useAuth();
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     loadPrescriptions();
@@ -15,11 +16,13 @@ export const PrescriptionsScreen: React.FC = () => {
 
   const loadPrescriptions = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await mobileApi.prescriptions.getAll(user?.id);
-      setPrescriptions(data);
-    } catch (e) {
-      console.error(e);
+      setPrescriptions(Array.isArray(data) ? data : []);
+    } catch (e: any) {
+      setPrescriptions([]);
+      setError(e?.message || 'Unable to load prescriptions from the server.');
     } finally {
       setLoading(false);
     }
@@ -33,7 +36,15 @@ export const PrescriptionsScreen: React.FC = () => {
       </View>
 
       {loading ? (
-        <ActivityIndicator color="#0284c7" size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator color="#087F8C" size="large" style={{ marginTop: 40 }} />
+      ) : error ? (
+        <View style={styles.emptyState}>
+          <Text style={[styles.emptyTitle, { color: '#b91c1c' }]}>Unable to load prescriptions</Text>
+          <Text style={styles.emptySub}>{error}</Text>
+          <TouchableOpacity onPress={loadPrescriptions} style={{ marginTop: 12, backgroundColor: '#15324F', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
       ) : prescriptions.length === 0 ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyIcon}>💊</Text>

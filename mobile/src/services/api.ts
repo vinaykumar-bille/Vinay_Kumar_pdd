@@ -1,14 +1,39 @@
-import axios from 'axios';
-import { Doctor, Appointment, Prescription, MedicalRecord, Notification, User } from '../types';
+import axios, { AxiosError } from 'axios';
+import { Doctor, Appointment, Prescription, MedicalRecord, Notification } from '../types';
 
-declare const process: { env?: { EXPO_PUBLIC_API_URL?: string } };
+declare const __DEV__: boolean | undefined;
+declare const process: {
+  env?: {
+    EXPO_PUBLIC_API_URL?: string;
+    EXPO_PUBLIC_DEMO_MODE?: string;
+  };
+};
 
-// Default backend API URL. Can be overridden via EXPO_PUBLIC_API_URL for physical device LAN testing
-export const API_BASE_URL = (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'http://localhost:5000/api';
+const isDevRuntime = typeof __DEV__ !== 'undefined' && __DEV__ === true;
+
+/**
+ * Explicit development-only demo mode flag.
+ * Production builds ALWAYS run with DEMO_MODE = false and never return
+ * fabricated doctors, appointments, prescriptions, or auth sessions.
+ */
+export const DEMO_MODE =
+  isDevRuntime &&
+  typeof process !== 'undefined' &&
+  process.env?.EXPO_PUBLIC_DEMO_MODE === 'true';
+
+/**
+ * Configurable backend API URL via EXPO_PUBLIC_API_URL.
+ * For physical devices, set EXPO_PUBLIC_API_URL=http://<LAN-IP>:5000/api in mobile/.env.
+ * Production builds should always supply an HTTPS backend URL.
+ */
+const configuredUrl =
+  typeof process !== 'undefined' ? process.env?.EXPO_PUBLIC_API_URL?.trim() : undefined;
+
+export const API_BASE_URL = configuredUrl || 'http://localhost:5000/api';
 
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 8000,
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -27,145 +52,46 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Fallback mobile dataset for offline/disconnected device demonstration
-const FALLBACK_DOCTORS: Doctor[] = [
-  {
-    id: "doc_1",
-    name: "Dr. Amit Verma",
-    email: "amit.verma@saveethamedicalcollege.com",
-    department: "Cardiology",
-    specialization: "Interventional Cardiology",
-    experience: 16,
-    fees: 800,
-    rating: 4.9,
-    availableDays: ["Monday", "Wednesday", "Friday"],
-    availableTimeSlots: ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM"],
-    imageUrl: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=400",
-    about: "Dr. Amit Verma is a pioneer in interventional cardiology with over 15 years experience."
-  },
-  {
-    id: "doc_4",
-    name: "Dr. Rajesh K. Sharma",
-    email: "rajesh.sharma@saveethamedicalcollege.com",
-    department: "Orthopedics",
-    specialization: "Joint Replacement & Arthroscopy",
-    experience: 18,
-    fees: 700,
-    rating: 4.7,
-    availableDays: ["Monday", "Wednesday", "Thursday"],
-    availableTimeSlots: ["10:00 AM", "12:00 PM", "03:00 PM"],
-    imageUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=400",
-    about: "Dr. Rajesh is a highly regarded specialist in knee and hip joint replacements."
-  },
-  {
-    id: "doc_8",
-    name: "Dr. Vikram Malhotra",
-    email: "vikram.malhotra@saveethamedicalcollege.com",
-    department: "Neurology",
-    specialization: "Stroke & Cerebrovascular Care",
-    experience: 22,
-    fees: 1000,
-    rating: 4.9,
-    availableDays: ["Monday", "Wednesday", "Friday"],
-    availableTimeSlots: ["09:00 AM", "12:00 PM", "03:30 PM"],
-    imageUrl: "https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=400",
-    about: "Dr. Vikram has over two decades of experience treating complex stroke emergencies."
-  },
-  {
-    id: "doc_10",
-    name: "Dr. Siddharth Roy",
-    email: "siddharth.roy@saveethamedicalcollege.com",
-    department: "Dermatology",
-    specialization: "Clinical & Aesthetic Dermatology",
-    experience: 14,
-    fees: 600,
-    rating: 4.8,
-    availableDays: ["Monday", "Wednesday", "Friday"],
-    availableTimeSlots: ["09:30 AM", "11:30 AM", "02:00 PM"],
-    imageUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=400",
-    about: "Dr. Siddharth is renowned for skin allergies, psoriasis, and laser therapies."
-  },
-  {
-    id: "doc_14",
-    name: "Dr. Sanjay Dutt",
-    email: "sanjay.dutt@saveethamedicalcollege.com",
-    department: "General Medicine",
-    specialization: "Internal Medicine & Diabetes",
-    experience: 25,
-    fees: 500,
-    rating: 4.9,
-    availableDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    availableTimeSlots: ["09:00 AM", "11:00 AM", "02:00 PM", "04:00 PM"],
-    imageUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=400",
-    about: "With 25 years of clinical practice, Dr. Sanjay Dutt manages chronic metabolic diseases."
+const formatApiError = (error: unknown, fallbackMessage: string): Error => {
+  if (axios.isAxiosError(error)) {
+    const axiosErr = error as AxiosError<{ error?: string; message?: string }>;
+    if (axiosErr.response) {
+      const serverMsg =
+        axiosErr.response.data?.error ||
+        axiosErr.response.data?.message ||
+        `Request failed with status ${axiosErr.response.status}.`;
+      return new Error(serverMsg);
+    }
+    if (axiosErr.code === 'ECONNABORTED') {
+      return new Error(
+        'Request timed out while contacting the MediFlow AI server. Please try again.'
+      );
+    }
+    return new Error(
+      `Unable to reach the MediFlow AI server at ${API_BASE_URL}. Please check your network connection and verify the backend is running.`
+    );
   }
-];
-
-let fallbackAppointments: Appointment[] = [
-  {
-    id: "app_1",
-    appointmentNumber: "APT-2026-001",
-    patientId: "usr_1",
-    patientName: "Vinay Kumar",
-    doctorId: "doc_1",
-    doctorName: "Dr. Amit Verma",
-    department: "Cardiology",
-    date: "2026-10-25",
-    timeSlot: "10:00 AM",
-    status: "Approved",
-    symptoms: "Chest tightness and palpitations after exertion.",
-    consultationType: "VIDEO",
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: "app_4",
-    appointmentNumber: "APT-2026-004",
-    patientId: "usr_1",
-    patientName: "Vinay Kumar",
-    doctorId: "doc_14",
-    doctorName: "Dr. Sanjay Dutt",
-    department: "General Medicine",
-    date: "2026-09-18",
-    timeSlot: "10:00 AM",
-    status: "Completed",
-    symptoms: "Seasonal viral fever with cough.",
-    consultationType: "IN_PERSON",
-    createdAt: new Date().toISOString()
+  if (error instanceof Error) {
+    return error;
   }
-];
-
-let fallbackPrescriptions: Prescription[] = [
-  {
-    id: "pres_1",
-    appointmentId: "app_4",
-    patientId: "usr_1",
-    patientName: "Vinay Kumar",
-    doctorId: "doc_14",
-    doctorName: "Dr. Sanjay Dutt",
-    date: "2026-09-18",
-    diagnosis: "Seasonal Viral Influenza with Pharyngitis",
-    symptoms: "High fever (102 F), throat pain, productive cough",
-    medicines: [
-      { name: "Paracetamol 650mg", dosage: "1-0-1", duration: "5 Days", instructions: "Post Meals" },
-      { name: "Amoxicillin 500mg", dosage: "1-1-1", duration: "5 Days", instructions: "Post Meals" },
-      { name: "Cetirizine 10mg", dosage: "0-0-1", duration: "3 Days", instructions: "At Bedtime" }
-    ],
-    advice: "Complete 5-day course. Drink warm water, avoid cold beverages, and take rest."
-  }
-];
+  return new Error(fallbackMessage);
+};
 
 export const mobileApi = {
   auth: {
-    login: async (email: string, role?: string, password = 'Password@123') => {
+    login: async (email: string, role?: string, password?: string) => {
+      if (!email || !password) {
+        throw new Error('Email address and password are required.');
+      }
       try {
         const res = await axiosClient.post('/auth/login', { email, role, password });
-        if (res.data?.token) {
-          setAuthToken(res.data.token);
+        if (!res.data?.token) {
+          throw new Error('Authentication server did not return a valid session token.');
         }
+        setAuthToken(res.data.token);
         return res.data;
-      } catch (e: any) {
-        const errMsg = e.response?.data?.error || e.message || 'Authentication failed. Please verify your credentials.';
-        throw new Error(errMsg);
+      } catch (e) {
+        throw formatApiError(e, 'Authentication failed. Please verify your credentials.');
       }
     },
     register: async (userData: any) => {
@@ -175,9 +101,17 @@ export const mobileApi = {
           setAuthToken(res.data.token);
         }
         return res.data;
-      } catch (e: any) {
-        const errMsg = e.response?.data?.error || e.message || 'Registration failed. Please check your details.';
-        throw new Error(errMsg);
+      } catch (e) {
+        throw formatApiError(e, 'Registration failed. Please check your details.');
+      }
+    },
+    logout: async () => {
+      try {
+        await axiosClient.post('/auth/logout');
+      } catch {
+        // Clear local session regardless of network reachability
+      } finally {
+        setAuthToken(null);
       }
     }
   },
@@ -185,13 +119,12 @@ export const mobileApi = {
   doctors: {
     getAll: async (department?: string): Promise<Doctor[]> => {
       try {
-        const res = await axiosClient.get('/doctors', { params: department ? { department } : undefined });
+        const res = await axiosClient.get('/doctors', {
+          params: department && department !== 'All' ? { department } : undefined
+        });
         return res.data;
       } catch (e) {
-        if (department && department !== 'All') {
-          return FALLBACK_DOCTORS.filter(d => d.department.toLowerCase() === department.toLowerCase());
-        }
-        return FALLBACK_DOCTORS;
+        throw formatApiError(e, 'Unable to load doctors from the server.');
       }
     },
     getById: async (id: string): Promise<Doctor> => {
@@ -199,9 +132,7 @@ export const mobileApi = {
         const res = await axiosClient.get(`/doctors/${id}`);
         return res.data;
       } catch (e) {
-        const found = FALLBACK_DOCTORS.find(d => d.id === id);
-        if (!found) throw new Error("Doctor not found");
-        return found;
+        throw formatApiError(e, 'Unable to load doctor profile from the server.');
       }
     },
     getAvailability: async (id: string, date: string) => {
@@ -209,11 +140,7 @@ export const mobileApi = {
         const res = await axiosClient.get(`/doctors/${id}/availability`, { params: { date } });
         return res.data;
       } catch (e) {
-        return {
-          doctorId: id,
-          date,
-          availableSlots: ["09:00 AM", "10:00 AM", "11:30 AM", "02:00 PM", "03:30 PM", "04:30 PM"]
-        };
+        throw formatApiError(e, 'Unable to fetch real-time doctor availability.');
       }
     }
   },
@@ -221,22 +148,28 @@ export const mobileApi = {
   appointments: {
     getAll: async (patientId?: string): Promise<Appointment[]> => {
       try {
-        const res = await axiosClient.get('/appointments', { params: patientId ? { patientId } : undefined });
+        const res = await axiosClient.get('/appointments', {
+          params: patientId ? { patientId } : undefined
+        });
         return res.data;
       } catch (e) {
-        return fallbackAppointments;
+        throw formatApiError(e, 'Unable to load appointments from the server.');
       }
     },
     create: async (data: any): Promise<Appointment> => {
       try {
         const res = await axiosClient.post('/appointments', data);
         return res.data;
-      } catch (e: any) {
-        const errMsg = e.response?.data?.error || e.message || 'Appointment booking failed on server.';
-        throw new Error(errMsg);
+      } catch (e) {
+        throw formatApiError(e, 'Appointment booking failed on the server.');
       }
     },
-    reschedule: async (id: string, newDate: string, newSlot: string, reason: string): Promise<Appointment> => {
+    reschedule: async (
+      id: string,
+      newDate: string,
+      newSlot: string,
+      reason: string
+    ): Promise<Appointment> => {
       try {
         const res = await axiosClient.patch(`/appointments/${id}/reschedule`, {
           date: newDate,
@@ -244,18 +177,16 @@ export const mobileApi = {
           reason
         });
         return res.data;
-      } catch (e: any) {
-        const errMsg = e.response?.data?.error || e.message || 'Failed to reschedule appointment on server.';
-        throw new Error(errMsg);
+      } catch (e) {
+        throw formatApiError(e, 'Failed to reschedule appointment on the server.');
       }
     },
     cancel: async (id: string, reason: string): Promise<Appointment> => {
       try {
         const res = await axiosClient.patch(`/appointments/${id}/cancel`, { reason });
         return res.data;
-      } catch (e: any) {
-        const errMsg = e.response?.data?.error || e.message || 'Failed to cancel appointment on server.';
-        throw new Error(errMsg);
+      } catch (e) {
+        throw formatApiError(e, 'Failed to cancel appointment on the server.');
       }
     }
   },
@@ -263,10 +194,12 @@ export const mobileApi = {
   prescriptions: {
     getAll: async (patientId?: string): Promise<Prescription[]> => {
       try {
-        const res = await axiosClient.get('/prescriptions', { params: patientId ? { patientId } : undefined });
+        const res = await axiosClient.get('/prescriptions', {
+          params: patientId ? { patientId } : undefined
+        });
         return res.data;
       } catch (e) {
-        return fallbackPrescriptions;
+        throw formatApiError(e, 'Unable to load prescriptions from the server.');
       }
     }
   },
@@ -277,24 +210,7 @@ export const mobileApi = {
         const res = await axiosClient.get(`/records/${patientId}`);
         return res.data;
       } catch (e) {
-        return [
-          {
-            id: "rec_1",
-            patientId,
-            fileName: "Blood_Report_Comprehensive.pdf",
-            fileSize: "1.4 MB",
-            uploadedAt: "2026-09-18",
-            description: "Lipid profile, HbA1c, and CBC test report."
-          },
-          {
-            id: "rec_2",
-            patientId,
-            fileName: "ECG_Resting_Graph.pdf",
-            fileSize: "2.1 MB",
-            uploadedAt: "2026-08-10",
-            description: "Normal sinus rhythm, Saveetha Hospital Cardiology."
-          }
-        ];
+        throw formatApiError(e, 'Unable to load medical records from the server.');
       }
     }
   },
@@ -305,41 +221,25 @@ export const mobileApi = {
         const res = await axiosClient.get(`/notifications/${userId}`);
         return res.data;
       } catch (e) {
-        return [
-          {
-            id: "notif_1",
-            userId,
-            title: "Appointment Confirmed",
-            message: "Your consultation with Dr. Amit Verma is confirmed for 2026-10-25 at 10:00 AM.",
-            read: false,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: "notif_2",
-            userId,
-            title: "Digital Prescription Ready",
-            message: "Dr. Sanjay Dutt uploaded prescription #pres_1 for your recent visit.",
-            read: true,
-            createdAt: new Date(Date.now() - 86400000).toISOString()
-          }
-        ];
+        throw formatApiError(e, 'Unable to load notifications from the server.');
       }
     }
   },
 
   ai: {
-    chat: async (message: string, history?: Array<{ role: string; content: string }>, language: string = 'English') => {
+    chat: async (
+      message: string,
+      history?: Array<{ role: string; content: string }>,
+      language: string = 'English'
+    ) => {
       try {
         const res = await axiosClient.post('/ai/chat', { message, history, language });
         return res.data;
       } catch (e) {
-        const triageRes = await mobileApi.ai.triage(message);
-        return {
-          reply: `Based on your symptoms, we suggest checking our **${triageRes.recommendedDepartment}** department.\n\nReason: ${triageRes.explanation}\n\n*Note: Operating in offline fallback mode.*`,
-          recommendedDepartment: triageRes.recommendedDepartment,
-          urgency: triageRes.emergencyWarning ? "CRITICAL_EMERGENCY" : "NORMAL",
-          source: "MOBILE_CLIENT_FALLBACK"
-        };
+        throw formatApiError(
+          e,
+          'AI Healthcare Assistant is temporarily unavailable. If you have urgent symptoms, contact local emergency services (108 / 112).'
+        );
       }
     },
 
@@ -348,31 +248,10 @@ export const mobileApi = {
         const res = await axiosClient.post('/ai/triage', { symptoms });
         return res.data;
       } catch (e) {
-        const lower = symptoms.toLowerCase();
-        let dept = "General Medicine";
-        let reason = "Initial clinical evaluation recommended.";
-        if (lower.includes("chest") || lower.includes("heart")) {
-          dept = "Cardiology";
-          reason = "Reported cardiac complaints correspond to Cardiology.";
-        } else if (lower.includes("bone") || lower.includes("joint") || lower.includes("knee")) {
-          dept = "Orthopedics";
-          reason = "Reported musculoskeletal symptoms correspond to Orthopedics.";
-        } else if (lower.includes("skin") || lower.includes("rash") || lower.includes("itch")) {
-          dept = "Dermatology";
-          reason = "Cutaneous symptoms correspond to Dermatology.";
-        } else if (lower.includes("ear") || lower.includes("throat") || lower.includes("nose")) {
-          dept = "ENT";
-          reason = "Otolaryngology symptoms match ENT scope.";
-        } else if (lower.includes("headache") || lower.includes("brain") || lower.includes("numb")) {
-          dept = "Neurology";
-          reason = "Neurological complaints match Neurology scope.";
-        }
-        return {
-          recommendedDepartment: dept,
-          confidence: 0.92,
-          explanation: reason,
-          emergencyWarning: lower.includes("severe") && lower.includes("chest")
-        };
+        throw formatApiError(
+          e,
+          'Symptom triage service is temporarily unavailable. Please browse departments or contact emergency services (108 / 112) for urgent symptoms.'
+        );
       }
     }
   }

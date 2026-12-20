@@ -9,10 +9,11 @@ Current operational and deployment status for **MediFlow AI — AI-Powered Smart
 | Subsystem | Status | Verification Command | Result |
 |---|---|---|---|
 | **Dependency Lock Files** | Synced | `npm ci --dry-run` (root/backend/web), `npm ci --prefix mobile` | **Passed, 0 damaged entries** |
-| **Backend API** | Ready | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
+| **Client Demo/Fallback Removal** | Completed (Tasks 1–2) | Code scan + build + tsc | **0 fake fallback datasets in web/mobile** |
+| **Backend API** | Ready (hardening queued) | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
 | **Python AI Service** | Ready (mocked Ollama) | `python test_ai.py` (Python 3.11) | **13 Passed, 0 Failed** |
 | **Combined Test Suite** | Ready | `npm test` | **37 Passed, 0 Failed** |
-| **Web Frontend Build** | Ready | `npm run build:web` | **Built in 26.59s, 0 errors** |
+| **Web Frontend Build** | Ready | `npm run build:web` | **Built in 15.51s, 0 errors** |
 | **Mobile TypeScript** | Ready | `cd mobile && npx tsc --noEmit` | **Clean, 0 errors** |
 | **Ollama Local LLM** | Integrated (offline mocked tests) | Integrated (`llama3.2:3b`) with clinical fallback | **Not live-tested in this run** |
 

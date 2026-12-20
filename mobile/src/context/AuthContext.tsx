@@ -1,12 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { User, Role } from '../types';
-import mobileApi, { setAuthToken } from '../services/api';
+import mobileApi, { DEMO_MODE, setAuthToken } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
   role: Role;
   token: string | null;
   loading: boolean;
+  isDemoModeEnabled: boolean;
   login: (email: string, role?: string, password?: string) => Promise<User>;
   register: (userData: any) => Promise<User>;
   logout: () => void;
@@ -21,16 +22,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const login = async (email: string, selectedRole?: string, password = 'Password@123') => {
+  const login = async (email: string, selectedRole?: string, password?: string) => {
+    if (!email || !password) {
+      throw new Error('Please enter both your email address and password.');
+    }
     setLoading(true);
     try {
       const data = await mobileApi.auth.login(email, selectedRole, password);
+      if (!data?.token) {
+        throw new Error('Authentication server did not issue a valid session token.');
+      }
       const userObj: User = data.user || data;
       setUser(userObj);
-      if (data.token) {
-        setToken(data.token);
-        setAuthToken(data.token);
-      }
+      setToken(data.token);
+      setAuthToken(data.token);
       return userObj;
     } finally {
       setLoading(false);
@@ -56,19 +61,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setToken(null);
-    setAuthToken(null);
+    mobileApi.auth.logout();
   };
 
   const demoLogin = async (targetRole: Role) => {
-    if (targetRole === 'PATIENT') {
-      await login('vinay@gmail.com', 'patient', 'Password@123');
-    } else if (targetRole === 'DOCTOR') {
-      await login('amit.verma@saveethamedicalcollege.com', 'doctor', 'Password@123');
-    } else if (targetRole === 'RECEPTIONIST') {
-      await login('reception@saveethahospital.com', 'receptionist', 'Password@123');
-    } else if (targetRole === 'ADMIN') {
-      await login('admin@gmail.com', 'admin', 'Password@123');
+    if (!DEMO_MODE) {
+      throw new Error(
+        'Demo accounts are disabled outside explicit development demo mode.'
+      );
     }
+    const demoCredentials: Record<Role, { email: string; role: string }> = {
+      PATIENT: { email: 'vinay@gmail.com', role: 'patient' },
+      DOCTOR: { email: 'amit.verma@saveethamedicalcollege.com', role: 'doctor' },
+      RECEPTIONIST: { email: 'reception@saveethahospital.com', role: 'receptionist' },
+      ADMIN: { email: 'admin@gmail.com', role: 'admin' }
+    };
+    const creds = demoCredentials[targetRole];
+    await login(creds.email, creds.role, 'Password@123');
   };
 
   const updateUser = (data: Partial<User>) => {
@@ -84,6 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: user?.role || 'PATIENT',
         token,
         loading,
+        isDemoModeEnabled: DEMO_MODE,
         login,
         register,
         logout,
@@ -98,7 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
   return ctx;
 };
 
