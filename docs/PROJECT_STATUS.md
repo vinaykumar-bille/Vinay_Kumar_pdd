@@ -8,12 +8,13 @@ Current operational and deployment status for **MediFlow AI — AI-Powered Smart
 
 | Subsystem | Status | Verification Command | Result |
 |---|---|---|---|
-| **Backend API** | Ready | `npm run test:backend` | **24 Passed, 0 Failed** |
-| **Python AI Service** | Ready | `npm run test:ai` | **13 Passed, 0 Failed** |
+| **Dependency Lock Files** | Synced | `npm ci --dry-run` (root/backend/web), `npm ci --prefix mobile` | **Passed, 0 damaged entries** |
+| **Backend API** | Ready | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
+| **Python AI Service** | Ready (mocked Ollama) | `python test_ai.py` (Python 3.11) | **13 Passed, 0 Failed** |
 | **Combined Test Suite** | Ready | `npm test` | **37 Passed, 0 Failed** |
-| **Web Frontend Build** | Ready | `npm run build:web` | **Built in 10.2s, 0 errors** |
+| **Web Frontend Build** | Ready | `npm run build:web` | **Built in 26.59s, 0 errors** |
 | **Mobile TypeScript** | Ready | `cd mobile && npx tsc --noEmit` | **Clean, 0 errors** |
-| **Ollama Local LLM** | Ready | Integrated (`llama3.2:3b`) with clinical fallback | **Operational** |
+| **Ollama Local LLM** | Integrated (offline mocked tests) | Integrated (`llama3.2:3b`) with clinical fallback | **Not live-tested in this run** |
 
 ---
 
@@ -70,5 +71,5 @@ All pre-seeded test accounts use the password: `Password@123`
 
 ## 4. Git Repository & Remote Status
 - **Remote URL:** `https://github.com/vinaykumar-bille/Vinay_Kumar_pdd.git`
-- **Active Branch:** `main`
-- **CI Workflow:** GitHub Actions `.github/workflows/ci.yml` running Node.js + Python tests, Web build, and Mobile typecheck.
+- **Active Branch:** `development/phase-2` (branched from `main` at `eb3703c`)
+- **CI Workflow:** GitHub Actions `.github/workflows/ci.yml` (Node.js 22 LTS + Python 3.11; runs on `main`, `master`, and `development/**`)

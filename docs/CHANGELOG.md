@@ -4,6 +4,37 @@ All notable technical changes, security remediations, branding updates, and arch
 
 ---
 
+## [1.2.1] - 2026-12-20 (Branch: `development/phase-2` — Milestone 1)
+
+### Dependency Lock File & GitHub Actions CI Repairs
+- **Synchronized `mobile/package-lock.json`**:
+  - Added missing root `devDependencies` entry for `@react-native-community/cli-server-api` (`^13.6.9`) to match `mobile/package.json` commit `eb3703c`.
+  - Hoisted `@react-native-community/cli-server-api@13.6.9` (with nested `ws@6.2.9`) and `metro@0.80.12` cleanly without manual `node_modules` copies.
+  - Repaired 4 damaged empty stub entries in `mobile/package-lock.json` (`@types/istanbul-lib-report`, `@types/node`, `@types/prop-types`, `@types/yargs-parser`) that triggered `npm warn reify invalid or damaged lockfile detected`.
+  - Verified clean `npm ci --prefix mobile` succeeded (exit code 0, 1691 packages added, 0 lockfile warnings).
+- **Updated Node.js LTS & CI Pipeline (`.github/workflows/ci.yml`, `package.json`)**:
+  - Upgraded CI runtime from EOL `node-version: 18.x` to `node-version: '22.x'` (LTS), satisfying `@supabase/supabase-js` (`>=20.0.0`) in `backend/` and `web/`.
+  - Updated root `package.json` `engines.node` from `>=16.0.0` to `>=20.0.0`.
+  - Added `'development/**'` to CI `push.branches` so `development/phase-2` pushes are verified by GitHub Actions.
+  - Configured `cache-dependency-path` to cache all four workspace lock files (`package-lock.json`, `backend/package-lock.json`, `web/package-lock.json`, `mobile/package-lock.json`).
+
+### Verification Results
+- `npm ci --dry-run` (root, `backend/`, `web/`): Passed (exit code 0, 0 damaged lockfile entries).
+- `npm ci --prefix mobile`: Passed (exit code 0, 1691 packages, 0 lockfile warnings).
+- `metro/src/lib/TerminalReporter`, `@react-native-community/cli-server-api`, `compression`: Verified resolvable after clean `npm ci`.
+- `node backend/tests/api.test.js`: 24 Passed, 0 Failed.
+- `ai-service/test_ai.py` (Python 3.11, mocked Ollama): 13 Passed, 0 Failed.
+- `npm run build:web`: Built cleanly in 26.59s (0 errors; chunk-size warning noted).
+- `cd mobile && npx tsc --noEmit`: Passed (exit code 0).
+- `cd mobile && npx expo config --type public`: Loaded MediFlow AI SDK 51 config cleanly.
+
+### Known Remaining Issues (Queued for Subsequent Milestones)
+- `mobile/` reports 52 `npm audit` vulnerabilities (7 low, 29 moderate, 14 high, 2 critical) inherited from Expo SDK 51 / React Native 0.74 transitive dependencies.
+- Web bundle emits a Vite chunk-size warning (`1,068.55 kB` JS bundle) and stale `caniuse-lite` browserslist warning.
+- Live Ollama (`llama3.2:3b`), `mobile/src/services/api.ts` fallback dataset removal, Expo SDK doctor/install check, and Android device/emulator testing remain for subsequent milestones.
+
+---
+
 ## [1.2.0] - 2026-11-25
 
 ### 🔐 Security & Authentication Repairs
