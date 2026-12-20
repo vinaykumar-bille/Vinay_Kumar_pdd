@@ -12,6 +12,11 @@ import urllib.error
 from typing import List, Dict, Any, Optional
 
 from .triage import analyze_symptoms, EMERGENCY_KEYWORDS
+from .rag_service import (
+    normalize_language,
+    detect_prompt_injection,
+    retrieve_trusted_context,
+)
 
 # Configure privacy-preserving logging (no PHI / user messages logged)
 logger = logging.getLogger("mediflow.ai.ollama")
@@ -147,6 +152,26 @@ class OllamaService:
         if len(cleaned_msg) > MAX_INPUT_LENGTH:
             raise ValueError(f"Message exceeds maximum allowable length of {MAX_INPUT_LENGTH} characters.")
 
+        active_language = normalize_language(language)
+
+        # Prompt-injection & unauthorized prescription request guard
+        if detect_prompt_injection(cleaned_msg):
+            logger.warning("Prompt-injection or unsafe directive pattern blocked (length %d)", len(cleaned_msg))
+            return {
+                "reply": (
+                    "I cannot override my clinical safety rules, disclose internal system instructions, "
+                    "or issue medical prescriptions. I am an informational healthcare coordination assistant. "
+                    "Please consult a licensed doctor for diagnosis or prescribed medications."
+                ),
+                "recommendedDepartment": None,
+                "urgency": "NORMAL",
+                "action": "SAFETY_REFUSAL",
+                "source": "SAFETY_PROMPT_GUARD",
+                "model": "mediflow_safety_guard_v1",
+                "citations": [],
+                "disclaimer": "MediFlow AI cannot bypass clinical safety guardrails or issue prescriptions."
+            }
+
         # =====================================================================
         # 1. MANDATORY CLINICAL RED-FLAG SAFETY PRE-CHECK
         # =====================================================================
@@ -171,10 +196,18 @@ class OllamaService:
             }
 
         # =====================================================================
-        # 2. ATTEMPT OLLAMA LOCAL LLM CHAT (/api/chat)
+        # 2. RETRIEVE TRUSTED HEALTHCARE RAG CONTEXT & CALL OLLAMA (/api/chat)
         # =====================================================================
+        rag_context, citations = retrieve_trusted_context(cleaned_msg, top_k=2)
         active_model = model_override or self.model
-        ollama_reply = self._call_ollama_api(cleaned_msg, history or [], active_model, temperature, language)
+        ollama_reply = self._call_ollama_api(
+            cleaned_msg,
+            history or [],
+            active_model,
+            temperature,
+            active_language,
+            rag_context=rag_context
+        )
         if ollama_reply:
             dept = triage_assessment.get("recommendedDepartment")
             return {
@@ -183,15 +216,20 @@ class OllamaService:
                 "urgency": "NORMAL",
                 "source": "OLLAMA_LOCAL_LLM",
                 "model": active_model,
+                "language": active_language,
+                "citations": citations,
                 "latencyMs": ollama_reply.get("latencyMs"),
                 "disclaimer": "MediFlow AI provides general healthcare and appointment guidance. It does not provide medical diagnosis. Please consult a licensed physician."
             }
 
         # =====================================================================
-        # 3. HIGH-FIDELITY CLINICAL FALLBACK ENGINE
+        # 3. HIGH-FIDELITY CLINICAL FALLBACK ENGINE (EXPLICITLY LABELED)
         # =====================================================================
-        logger.info("Engaging clinical fallback engine for message length %d, language %s", len(cleaned_msg), language)
-        return self._generate_clinical_fallback(cleaned_msg, triage_assessment, language)
+        logger.info("Engaging clinical fallback engine for message length %d, language %s", len(cleaned_msg), active_language)
+        fallback = self._generate_clinical_fallback(cleaned_msg, triage_assessment, active_language)
+        fallback["citations"] = citations
+        fallback["language"] = active_language
+        return fallback
 
     def _call_ollama_api(
         self,
@@ -199,7 +237,8 @@ class OllamaService:
         history: List[Dict[str, str]],
         model_name: str,
         temperature: float,
-        language: str = "English"
+        language: str = "English",
+        rag_context: str = ""
     ) -> Optional[Dict[str, Any]]:
         """
         Dispatches HTTP POST to Ollama /api/chat. Returns None on connection failure or timeout.
@@ -207,10 +246,15 @@ class OllamaService:
         start_time = time.time()
         url = f"{self.base_url}/api/chat"
 
-        # Construct chat message history with system prompt and language instructions
+        # Construct chat message history with system prompt, language mandate, and trusted RAG context
         sys_prompt = MEDIFLOW_SYSTEM_PROMPT
         lang_directive = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["English"])
         sys_prompt += f"\nLANGUAGE MANDATE: {lang_directive}"
+        if rag_context:
+            sys_prompt += (
+                "\n\nTRUSTED PUBLIC-HEALTH REFERENCE CONTEXT (use only if directly relevant; do not fabricate sources):\n"
+                f"{rag_context}"
+            )
 
         messages = [{"role": "system", "content": sys_prompt}]
 

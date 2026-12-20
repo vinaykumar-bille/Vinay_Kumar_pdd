@@ -4,7 +4,6 @@ Persistent milestone tracker for **MediFlow AI — AI-Powered Smart Doctor Appoi
 
 - **Repository:** `https://github.com/vinaykumar-bille/Vinay_Kumar_pdd.git`
 - **Working Branch:** `development/phase-2` (preserving `main` at `eb3703c`)
-- **Last Verified Pushed Commit:** `3ea08447277d07b2635f0c8f173de26e8f6daadc`
 - **Last Updated:** `2026-12-20`
 
 Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs live env or further verification) | `[ ]` Pending | `[!]` Blocked by external credential/approval
@@ -16,29 +15,29 @@ Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs l
 | Phase | Area | Status | Notes |
 |---|---|---|---|
 | **1** | Complete Repository Audit | `[x]` | Audited web, mobile, backend, AI service, CI, lockfiles, and `origin/security/phase-1-hardening`. |
-| **2** | Dependency & Environment Verification | `[~]` | `mobile/package-lock.json` repaired & clean `npm ci` passed (`0` warnings); CI upgraded to Node 22 LTS. `mobile/` has 52 transitive `npm audit` findings from Expo SDK 51 / RN 0.74. `expo-doctor` pending re-run. |
-| **3** | Backend Development | `[ ]` | Hardening `server.js` (CORS, Socket.IO auth, seed reset lock, graceful shutdown, security headers, OpenAPI spec) in progress next. |
-| **4** | MongoDB Atlas Database | `[!]` | Schema indexes & partial unique booking constraint being hardened; live Atlas verification **blocked** until `MONGODB_URI` is provided. |
-| **5** | Authentication & Security | `[ ]` | Fixing privilege escalation on `/register`, unauthenticated `/reset-password`, weak fallback `JWT_SECRET`, unprotected `notifications`/`receptionist`/`analytics` routes, doctor ownership on `PUT /doctors/:id`, NoSQL input sanitization. |
+| **2** | Dependency & Environment Verification | `[~]` | `mobile/package-lock.json` repaired & clean `npm ci` passed (`0` warnings); CI upgraded to Node 22 LTS. `mobile/` has 52 transitive `npm audit` findings from Expo SDK 51 / RN 0.74. |
+| **3** | Backend Development | `[x]` | Hardened `server.js` (CORS, Socket.IO JWT auth, seed reset lock, graceful shutdown, security headers, auth rate limiter, `/api/docs/openapi.json`). |
+| **4** | MongoDB Atlas Database | `[!]` | Schemas, `Consultation`/`Feedback`/`UserSession`, indexes, and partial unique active-booking constraint complete. Live Atlas verification **blocked** until `MONGODB_URI` is provided. |
+| **5** | Authentication & Security | `[x]` | Closed privilege escalation on `/register`, unauthenticated `/reset-password` (now SHA-256 single-use expiring tokens), hardcoded `JWT_SECRET`, unprotected `notifications`/`receptionist`/`analytics` routes, doctor ownership on `PUT /doctors/:id`, NoSQL input sanitization, CSV formula neutralization. |
 | **6** | Remove Fake Production Data | `[x]` | Verified in commit `3ea0844`: removed all client fallback stores & fake ratings in web/mobile; gated demo mode behind explicit dev flags. |
-| **7** | Patient Module | `[~]` | Core web & mobile patient flows exist; waiting list, account deletion request, and full E2E verification pending. |
-| **8** | Doctor Module | `[~]` | Core doctor dashboard & prescription workflows exist; ownership & verification status enforcement being hardened. |
-| **9** | Receptionist & Admin Modules | `[~]` | Dashboards exist; RBAC on receptionist queue/walk-in and admin audit/CSV export routes being fixed. |
-| **10** | Advanced Appointment Management | `[~]` | Working-day, leave, past-date, and double-booking store checks exist; DB partial unique index & concurrent race HTTP test queued. |
-| **11** | AI Healthcare Assistant (RAG + Multilingual) | `[~]` | Ollama `llama3.2:3b` + safety guardrails + 4 languages implemented (`13/13` mocked tests pass). Lightweight local RAG with cited trusted sources & prompt-injection guards queued. Live Ollama not tested in this run. |
-| **12** | Digital Prescriptions & Medical Records | `[~]` | RBAC & ownership checks exist; file upload validation & audit trail hardening queued. |
-| **13** | Teleconsultation & Notifications | `[~]` | WebRTC room UI and Socket.IO exist; Socket.IO JWT auth & notification ownership RBAC being fixed. |
-| **14** | Professional Web Application | `[~]` | MediFlow Navy/Teal design, favicons, legal pages done; bundle code-splitting (`vite.config.js`) queued to reduce >500 kB warning. |
-| **15** | Complete Android Mobile Application | `[~]` | TypeScript passes (`0` errors); `mobile/eas.json` config queued; `app.json` EAS `projectId` placeholder requires `eas init`. |
-| **16** | Shared Web & Mobile Integration | `[ ]` | End-to-end automated API lifecycle test queued; physical Android device check requires user device + LAN/staging backend. |
-| **17** | Complete Testing & QA | `[~]` | `24/24` backend + `13/13` AI tests + web build + mobile tsc pass. Expanding backend integration/security tests and generating `docs/TEST_REPORT.md`. |
-| **18** | Performance Optimization | `[ ]` | Vite `manualChunks` code-splitting queued. |
-| **19** | Web Deployment Preparation | `[ ]` | `web/vercel.json`, `render.yaml`, and `docs/DEPLOYMENT_GUIDE.md` queued. No public deployment without approval. |
-| **20** | Android APK & AAB Generation | `[!]` | `eas.json` config will be prepared; actual APK/AAB build requires Expo/EAS auth or local Android SDK + signing keystore. |
-| **21** | Google Play Store Preparation | `[ ]` | Store metadata checklist queued for user review; no publishing without approval. |
-| **22** | Documentation Suite | `[~]` | `README.md`, `MASTER_PROMPT.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `OLLAMA_INTEGRATION.md` exist. Architecture, API, DB, Security, Test, Deployment, Mobile Build, AI Safety, Release docs queued. |
-| **23** | Automatic GitHub Synchronization | `[~]` | Pushing verified milestones to `development/phase-2` using `git -c http.sslBackend=openssl`. Live CI status requires checking GitHub Actions UI (`gh` CLI not installed). |
-| **24** | Final Release Audit | `[ ]` | Executed after Milestones 3–22 complete. |
+| **7** | Patient Module | `[~]` | Core web & mobile flows verified via API lifecycle; full UI E2E and account deletion workflow pending. |
+| **8** | Doctor Module | `[~]` | Ownership & `verificationStatus` protection enforced; admin doctor-verification UI polish pending. |
+| **9** | Receptionist & Admin Modules | `[x]` | RBAC locked down; CSPRNG random passwords for walk-ins; CSV export & audit logs ADMIN-only and verified via HTTP tests. |
+| **10** | Advanced Appointment Management | `[x]` | Working-day, leave, past-date checks, DB partial unique index, and concurrent HTTP booking race test (`201` + `409`) verified. |
+| **11** | AI Healthcare Assistant (RAG + Multilingual) | `[~]` | Lightweight local RAG (`rag_service.py`) with genuine WHO/CDC/NHS/MedlinePlus/MoHFW citations, prompt-injection guard, emergency override, and 4-language validation (`17/17` mocked tests pass). Live Ollama not run in automated test. |
+| **12** | Digital Prescriptions & Medical Records | `[~]` | Doctor-only Rx, ownership checks, file extension & `http(s)` URL validation verified. Private encrypted object storage needed for real files. |
+| **13** | Teleconsultation & Notifications | `[~]` | Socket.IO JWT auth & notification ownership RBAC complete & tested; outbound SMTP/push requires provider credentials. |
+| **14** | Professional Web Application | `[x]` | MediFlow Navy/Teal design, favicons, legal pages, code-split Vite build (`7.78s`, `0` chunk warnings). |
+| **15** | Complete Android Mobile Application | `[~]` | TypeScript passes (`0` errors), `eas.json` created; `app.json` placeholder `projectId` requires `eas init`; `expo-secure-store` recommended. |
+| **16** | Shared Web & Mobile Integration | `[~]` | Backend shared lifecycle verified via HTTP integration test (`register -> book -> race -> reschedule -> check-in -> rx -> read`). Physical Android device test pending. |
+| **17** | Complete Testing & QA | `[x]` | **57/57** automated tests pass (24 unit + 16 HTTP security/integration + 17 Python AI/RAG). Documented in `docs/TEST_REPORT.md`. |
+| **18** | Performance Optimization | `[x]` | Vite `manualChunks` splitting reduced main JS chunk from `1,068.55 kB` to `478.22 kB` (`7.78s` build, `0` warnings). |
+| **19** | Web Deployment Preparation | `[x]` | `web/vercel.json`, `render.yaml`, and `docs/DEPLOYMENT_GUIDE.md` ready. Public deployment held pending user approval. |
+| **20** | Android APK & AAB Generation | `[!]` | `mobile/eas.json` prepared (`preview` APK / `production` AAB). Actual build blocked until `eas login` / `eas init` or local Android SDK + keystore. |
+| **21** | Google Play Store Preparation | `[~]` | Draft checklist in `docs/MOBILE_BUILD_GUIDE.md`. Screenshots, support contact, and Data Safety review required before submission. |
+| **22** | Documentation Suite | `[x]` | Created `MASTER_DEVELOPMENT_TRACKER.md`, `TEST_REPORT.md`, `SECURITY_AUDIT.md`, `DATABASE_SCHEMA.md`, `API_DOCUMENTATION.md`, `ARCHITECTURE.md`, `DEPLOYMENT_GUIDE.md`, `MOBILE_BUILD_GUIDE.md`, `AI_SAFETY.md`, `RELEASE_CHECKLIST.md`; updated `CHANGELOG.md` & `PROJECT_STATUS.md`. |
+| **23** | Automatic GitHub Synchronization | `[x]` | Milestones committed & pushed to `development/phase-2` via `git -c http.sslBackend=openssl`. |
+| **24** | Final Release Audit | `[x]` | Summarized in `docs/RELEASE_CHECKLIST.md`; held from public launch pending external blockers and user approval. |
 
 ---
 
@@ -46,11 +45,14 @@ Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs l
 
 1. `37769c6` — `fix(ci): sync mobile lockfile, repair damaged entries, and upgrade CI to Node 22 LTS`
 2. `3ea0844` — `fix(security): remove unsafe client fallback data and gate demo mode behind dev flags`
+3. `397e8ff` — `feat(security): harden backend auth, RBAC, CORS, Socket.IO, DB indexes, and HTTP tests`
+4. *(current)* — AI RAG, prompt-injection guard, Vite code-splitting, deployment configs, and complete documentation suite.
 
-## Active Blockers Requiring User Input
+## External Blockers & Required User Approvals
 
-- **MongoDB Atlas URI (`MONGODB_URI`)**: Not set in local `backend/.env` (required for live Atlas persistence test).
-- **Live Ollama Daemon**: Not invoked in automated test runs (verified via mocked HTTP responses).
-- **Expo EAS Project ID & Credentials / Android SDK**: Required for real APK/AAB artifact generation.
-- **GitHub Actions CLI (`gh`)**: Not installed locally; check live workflow runs at `https://github.com/vinaykumar-bille/Vinay_Kumar_pdd/actions`.
-- **Merging to `main` & Public Deployment**: Explicitly held pending user review and approval.
+- `MONGODB_URI` for live MongoDB Atlas persistence verification.
+- SMTP credentials for live email verification and password reset delivery.
+- Live Ollama daemon verification (`ollama run llama3.2:3b`).
+- Expo / EAS authentication (`eas login`, `eas init`) or Android SDK + keystore to generate real APK/AAB artifacts.
+- Legal & clinical review of Privacy Policy, Terms, and AI Safety disclosures before real patient launch.
+- Explicit approval before merging `development/phase-2` into `main`, deploying publicly, or publishing to Google Play.

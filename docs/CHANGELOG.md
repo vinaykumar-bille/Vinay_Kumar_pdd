@@ -4,6 +4,30 @@ All notable technical changes, security remediations, branding updates, and arch
 
 ---
 
+## [1.3.0] - 2026-12-20 (Branch: `development/phase-2` — Milestones 3–5)
+
+### Backend Security, Auth & Database Schema Hardening
+- **`backend/src/middleware/auth.js`**: Removed hardcoded fallback `JWT_SECRET` (requires >=32-char env secret in production; CSPRNG ephemeral secret in dev/test). Added `verifySocketToken()` and `sanitizeRequestInput()` (NoSQL / prototype-pollution guard).
+- **`backend/src/routes/authRoutes.js`**: Locked `/register` to `role: 'PATIENT'` (closed privilege escalation), enforced min 8-char password, replaced unauthenticated `/reset-password` with SHA-256 hashed single-use expiring tokens, removed email enumeration & `"Password@123"` disclosure on `/forgot-password`, added `/verify-email` and authenticated `/change-password`.
+- **`backend/src/routes/notificationRoutes.js`, `receptionistRoutes.js`, `analyticsRoutes.js`**: Enforced `verifyAuth`, strict RBAC, ownership validation, CSV formula-injection neutralization, and CSPRNG random passwords for walk-in patients.
+- **`backend/src/routes/doctorRoutes.js` & `recordRoutes.js`**: Enforced doctor ownership and blocked self-verification on `PUT /doctors/:id`; added file extension and `http(s)` URL validation on record uploads.
+- **`backend/server.js` & `backend/src/config/openapi.js`**: Added restricted `ALLOWED_ORIGINS` CORS, JWT-authenticated Socket.IO rooms, security headers, auth rate limiter, ADMIN-only non-prod `/api/seed/reset`, graceful shutdown, and `/api/docs/openapi.json`.
+- **`backend/src/config/db.js` & `backend/src/models/schemas.js`**: Reported truthful `connected`/`persistent` status; added partial unique index on active appointments; removed fake doctor rating defaults; added `Consultation`, `Feedback`, and `UserSession` schemas.
+- **`backend/tests/security.integration.test.js`**: Added 16 real HTTP security, RBAC, single-use reset token, upload validation, concurrent booking race (`201` + `409`), and full lifecycle integration tests; wired into `package.json` `test` and `test:backend`.
+
+### AI Lightweight RAG, Performance & Deployment Readiness
+- **`ai-service/app/rag_service.py` & `ollama_service.py`**: Added RAM-friendly cosine-similarity RAG corpus with genuine WHO/CDC/NHS/MedlinePlus/MoHFW citations, `detect_prompt_injection()` refusal guard, and strict language validation (English, Telugu, Tamil, Hindi). Expanded `test_ai.py` to 17 tests.
+- **`web/vite.config.js`**: Added `manualChunks` splitting (`react-vendor`, `charts`, `icons`) eliminating >500 kB chunk warning (`7.78s` build).
+- **Deployment Configs**: Created `mobile/eas.json`, `web/vercel.json`, and `render.yaml`.
+- **Documentation Suite**: Created `docs/MASTER_DEVELOPMENT_TRACKER.md`, `TEST_REPORT.md`, `SECURITY_AUDIT.md`, `DATABASE_SCHEMA.md`, `API_DOCUMENTATION.md`, `ARCHITECTURE.md`, `DEPLOYMENT_GUIDE.md`, `MOBILE_BUILD_GUIDE.md`, `AI_SAFETY.md`, and `RELEASE_CHECKLIST.md`.
+
+### Verification Results
+- **57 Automated Tests Passed, 0 Failed** (24 backend unit + 16 backend HTTP security/integration + 17 Python AI/RAG with mocked Ollama).
+- Web production build: `7.78s`, 0 errors, 0 chunk-size warnings.
+- Mobile TypeScript: 0 errors.
+
+---
+
 ## [1.2.2] - 2026-12-20 (Branch: `development/phase-2` — Tasks 1 & 2)
 
 ### Removed Unsafe Demo & Fallback Data (Web & Mobile)

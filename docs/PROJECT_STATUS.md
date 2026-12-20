@@ -9,13 +9,15 @@ Current operational and deployment status for **MediFlow AI — AI-Powered Smart
 | Subsystem | Status | Verification Command | Result |
 |---|---|---|---|
 | **Dependency Lock Files** | Synced | `npm ci --dry-run` (root/backend/web), `npm ci --prefix mobile` | **Passed, 0 damaged entries** |
-| **Client Demo/Fallback Removal** | Completed (Tasks 1–2) | Code scan + build + tsc | **0 fake fallback datasets in web/mobile** |
-| **Backend API** | Ready (hardening queued) | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
-| **Python AI Service** | Ready (mocked Ollama) | `python test_ai.py` (Python 3.11) | **13 Passed, 0 Failed** |
-| **Combined Test Suite** | Ready | `npm test` | **37 Passed, 0 Failed** |
-| **Web Frontend Build** | Ready | `npm run build:web` | **Built in 15.51s, 0 errors** |
+| **Client Demo/Fallback Removal** | Completed | Code scan + build + tsc | **0 fake fallback datasets in web/mobile** |
+| **Backend Unit Tests** | Ready | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
+| **Backend HTTP Security & Integration** | Ready | `node backend/tests/security.integration.test.js` | **16 Passed, 0 Failed** |
+| **Python AI, Ollama & RAG Service** | Ready (mocked Ollama) | `python test_ai.py` (Python 3.11) | **17 Passed, 0 Failed** |
+| **Combined Automated Suite** | Ready | `npm test` | **57 Passed, 0 Failed** |
+| **Web Frontend Build** | Ready (code-split) | `npm run build:web` | **Built in 7.78s, 0 errors, 0 chunk warnings** |
 | **Mobile TypeScript** | Ready | `cd mobile && npx tsc --noEmit` | **Clean, 0 errors** |
-| **Ollama Local LLM** | Integrated (offline mocked tests) | Integrated (`llama3.2:3b`) with clinical fallback | **Not live-tested in this run** |
+| **MongoDB Atlas Live DB** | Blocked externally | Needs `MONGODB_URI` | **In-memory dev mode (`connected: false`)** |
+| **Ollama Local LLM** | Integrated (offline mocked tests) | `llama3.2:3b` + RAG + safety guard | **Not live-tested in this run** |
 
 ---
 
