@@ -369,6 +369,17 @@ export const AdminDashboard = () => {
                     .filter(d => d.name.toLowerCase().includes(docSearch.toLowerCase()) || d.specialization.toLowerCase().includes(docSearch.toLowerCase()))
                     .map((doc) => (
                       <div key={doc.id} className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4 text-center relative overflow-hidden">
+                        <span
+                          className={`absolute top-4 left-4 text-[9px] px-2 py-0.5 rounded font-bold uppercase ${
+                            doc.verificationStatus === 'VERIFIED'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : doc.verificationStatus === 'REJECTED'
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {doc.verificationStatus || 'PENDING'}
+                        </span>
                         <span className="absolute top-4 right-4 text-[9px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-bold uppercase">{doc.id}</span>
                         <img
                           src={doc.imageUrl}
@@ -384,13 +395,49 @@ export const AdminDashboard = () => {
                         <div className="border-t border-b border-slate-50 py-3 grid grid-cols-2 gap-2 text-xs text-slate-500 font-medium">
                           <div>
                             <span>Experience</span>
-                            <p className="font-bold text-slate-800">{doc.experience} Years</p>
+                            <p className="font-bold text-slate-800">{doc.experienceYears ?? doc.experience ?? 0} Years</p>
                           </div>
                           <div>
                             <span>Consult Fee</span>
-                            <p className="font-bold text-slate-800">₹{doc.fees}</p>
+                            <p className="font-bold text-slate-800">₹{doc.consultationFee ?? doc.fees ?? 0}</p>
                           </div>
                         </div>
+
+                        {/* Verification Controls */}
+                        {doc.verificationStatus !== 'VERIFIED' && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const updated = await api.doctors.verify(doc.id, 'VERIFIED');
+                                  setDoctors((prev) => prev.map((d) => (d.id === doc.id ? { ...d, verificationStatus: updated.verificationStatus } : d)));
+                                } catch (err) {
+                                  alert(err?.response?.data?.error || err.message || 'Verification failed.');
+                                }
+                              }}
+                              className="flex-1 py-1.5 bg-[#087F8C] hover:bg-[#066a75] text-white font-semibold text-xs rounded-lg transition"
+                            >
+                              Approve
+                            </button>
+                            {doc.verificationStatus !== 'REJECTED' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const updated = await api.doctors.verify(doc.id, 'REJECTED');
+                                    setDoctors((prev) => prev.map((d) => (d.id === doc.id ? { ...d, verificationStatus: updated.verificationStatus } : d)));
+                                  } catch (err) {
+                                    alert(err?.response?.data?.error || err.message || 'Update failed.');
+                                  }
+                                }}
+                                className="flex-1 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs rounded-lg border border-red-200 transition"
+                              >
+                                Reject
+                              </button>
+                            )}
+                          </div>
+                        )}
 
                         {/* Roster Actions */}
                         <div className="flex gap-2">

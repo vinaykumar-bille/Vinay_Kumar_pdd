@@ -70,6 +70,8 @@ export const api = {
     verifyEmail: (email, token) => apiRequest('post', '/auth/verify-email', { email, token }),
     changePassword: (currentPassword, newPassword) =>
       apiRequest('post', '/auth/change-password', { currentPassword, newPassword }),
+    deleteAccount: (password) =>
+      apiRequest('delete', '/auth/account', { password }),
   },
   doctors: {
     getAll: (params) =>
@@ -77,6 +79,10 @@ export const api = {
     getById: (id) => apiRequest('get', `/doctors/${id}`),
     getAvailability: (id, date) =>
       apiRequest('get', `/doctors/${id}/availability`, null, date ? { date } : null),
+    updateAvailability: (id, scheduleData) =>
+      apiRequest('put', `/doctors/${id}/availability`, scheduleData),
+    verify: (id, verificationStatus) =>
+      apiRequest('patch', `/doctors/${id}/verify`, { verificationStatus }),
     getSpecializations: () => apiRequest('get', '/doctors/specializations'),
     createSpecialization: (data) => apiRequest('post', '/doctors/specializations', data),
     create: (docData) => apiRequest('post', '/doctors', docData),

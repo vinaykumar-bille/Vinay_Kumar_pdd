@@ -18,6 +18,9 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const TelehealthVideoRoom = lazy(() => import('./pages/TelehealthVideoRoom'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
+const AboutUs = lazy(() => import('./pages/AboutUs'));
+const ContactUs = lazy(() => import('./pages/ContactUs'));
+const MedicalDisclaimer = lazy(() => import('./pages/MedicalDisclaimer'));
 
 const RouteLoader = () => (
   <div className="min-h-screen bg-[#F5F7F9] flex items-center justify-center">
@@ -41,6 +44,9 @@ export const App = () => {
           <Route path="/register" element={<Register />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/contact" element={<ContactUs />} />
+          <Route path="/medical-disclaimer" element={<MedicalDisclaimer />} />
 
           {/* Secure Role-based Dashboards */}
           <Route 

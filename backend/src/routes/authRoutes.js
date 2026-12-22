@@ -196,6 +196,33 @@ router.post('/logout', (_req, res) => {
   res.json({ success: true, message: 'Logged out successfully.' });
 });
 
+// Delete own account (requires current password confirmation; protects last admin)
+router.delete('/account', verifyAuth, async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (!password) {
+      return res.status(400).json({ error: 'Current password confirmation is required to delete your account.' });
+    }
+
+    const match = await bcrypt.compare(String(password), req.user.passwordHash);
+    if (!match) {
+      return res.status(401).json({ error: 'Incorrect password. Account deletion cancelled.' });
+    }
+
+    const result = await dbStore.deleteUserAccount(req.user.id);
+    if (!result) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    res.json({
+      success: true,
+      message: 'Your account and associated personal records have been permanently deleted.'
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Unable to delete account.' });
+  }
+});
+
 // Change password (authenticated)
 router.post('/change-password', verifyAuth, async (req, res) => {
   try {

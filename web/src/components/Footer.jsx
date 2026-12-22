@@ -83,11 +83,12 @@ export const Footer = () => {
 
           <div className="mt-4 flex flex-col md:flex-row justify-between items-center gap-2 text-[11px] text-slate-500">
             <p>&copy; {new Date().getFullYear()} MediFlow AI Technologies. All rights reserved.</p>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/about" className="hover:text-teal-400 transition">About</Link>
+              <Link to="/contact" className="hover:text-teal-400 transition">Contact</Link>
               <Link to="/privacy-policy" className="hover:text-teal-400 transition">Privacy Policy</Link>
-              <Link to="/terms-and-conditions" className="hover:text-teal-400 transition">Terms and Conditions</Link>
-              <span>Security Audits</span>
-              <span className="text-teal-400 font-semibold">Clinical Coordination Platform</span>
+              <Link to="/terms-and-conditions" className="hover:text-teal-400 transition">Terms</Link>
+              <Link to="/medical-disclaimer" className="hover:text-teal-400 transition">Medical Disclaimer</Link>
             </div>
           </div>
         </div>

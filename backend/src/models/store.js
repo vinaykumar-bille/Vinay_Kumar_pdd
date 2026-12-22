@@ -117,6 +117,43 @@ class DataStore {
     return this.users[idx];
   }
 
+  async deleteUserAccount(userId) {
+    const user = this.users.find(u => u.id === userId);
+    if (!user) return null;
+    if (user.role === 'ADMIN') {
+      const adminCount = this.users.filter(u => u.role === 'ADMIN').length;
+      if (adminCount <= 1) {
+        throw new Error('Cannot delete the last remaining administrator account.');
+      }
+    }
+
+    this.users = this.users.filter(u => u.id !== userId);
+    this.patientProfiles = this.patientProfiles.filter(p => p.userId !== userId);
+    this.records = this.records.filter(r => r.patientId !== userId);
+    this.notifications = this.notifications.filter(n => n.userId !== userId);
+
+    // Cancel future active appointments owned by this patient to free slots
+    this.appointments.forEach(a => {
+      if (a.patientId === userId && ['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(a.status)) {
+        a.status = 'CANCELLED';
+        a.cancellationReason = 'Patient account deleted';
+        a.updatedAt = new Date().toISOString();
+      }
+    });
+
+    await this.logAudit({
+      userId,
+      userName: 'Deleted User',
+      userRole: user.role,
+      action: 'ACCOUNT_DELETED',
+      entityType: 'USER',
+      entityId: userId,
+      details: `Account (${user.role}), profile, records, and notifications removed per user request.`
+    });
+
+    return { success: true };
+  }
+
   // --- PATIENTS ---
   async getPatientProfile(userId) {
     const user = await this.findUserById(userId);

@@ -399,6 +399,61 @@ async function runIntegrationTests() {
     assert(!overview.data.trends.some((t) => t.date === '14 Oct'), 'Hardcoded Oct trend data must be replaced');
   });
 
+  await test('Admin verifies doctor and doctor cannot alter another doctor schedule', async () => {
+    const docList = await request('GET', '/api/doctors');
+    const pendingDoc = docList.data.find((d) => d.verificationStatus === 'PENDING');
+    assert(pendingDoc, 'Expected newly created pending doctor');
+
+    const patVerify = await request('PATCH', `/api/doctors/${pendingDoc.id}/verify`, {
+      token: patientAToken,
+      body: { verificationStatus: 'VERIFIED' }
+    });
+    assert.strictEqual(patVerify.status, 403);
+
+    const adminVerify = await request('PATCH', `/api/doctors/${pendingDoc.id}/verify`, {
+      token: adminToken,
+      body: { verificationStatus: 'VERIFIED' }
+    });
+    assert.strictEqual(adminVerify.status, 200);
+    assert.strictEqual(adminVerify.data.verificationStatus, 'VERIFIED');
+
+    const crossAvail = await request('PUT', '/api/doctors/doc_2/availability', {
+      token: doctorToken,
+      body: { workingDays: ['Monday'] }
+    });
+    assert.strictEqual(crossAvail.status, 403);
+
+    const ownAvail = await request('PUT', '/api/doctors/doc_1/availability', {
+      token: doctorToken,
+      body: { leaveDates: [] }
+    });
+    assert.strictEqual(ownAvail.status, 200);
+  });
+
+  await test('Account deletion requires password confirmation and removes user data', async () => {
+    const tempEmail = `del_test_${Date.now()}@synthetic.local`;
+    const reg = await request('POST', '/api/auth/register', {
+      body: { name: 'Delete Test User', email: tempEmail, password: 'DeletePass@123' }
+    });
+    assert.strictEqual(reg.status, 201);
+    const tempToken = reg.data.token;
+
+    const wrongPass = await request('DELETE', '/api/auth/account', {
+      token: tempToken,
+      body: { password: 'WrongPassword!1' }
+    });
+    assert.strictEqual(wrongPass.status, 401);
+
+    const delOk = await request('DELETE', '/api/auth/account', {
+      token: tempToken,
+      body: { password: 'DeletePass@123' }
+    });
+    assert.strictEqual(delOk.status, 200);
+
+    const afterMe = await request('GET', '/api/auth/me', { token: tempToken });
+    assert.strictEqual(afterMe.status, 401, 'Deleted user token must no longer authenticate');
+  });
+
   io.close();
   await new Promise((resolve) => server.close(resolve));
   console.log(`\nHTTP Security & Integration Results: ${passed} Passed, ${failed} Failed\n`);

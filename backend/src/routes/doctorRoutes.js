@@ -76,6 +76,87 @@ router.get('/:id/availability', async (req, res) => {
   }
 });
 
+// Update doctor availability schedule (Owning doctor or Admin)
+router.put('/:id/availability', verifyAuth, authorizeRoles('ADMIN', 'DOCTOR'), async (req, res) => {
+  try {
+    if (req.user.role === 'DOCTOR' && req.user.docId !== req.params.id && req.user.id !== req.params.id) {
+      return res.status(403).json({ error: 'Access denied: You can only update your own schedule.' });
+    }
+    const doctor = await dbStore.getDoctorById(req.params.id);
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found.' });
+    }
+
+    const ALLOWED_SCHEDULE_FIELDS = [
+      'workingDays',
+      'startTime',
+      'endTime',
+      'slotDurationMinutes',
+      'breaks',
+      'leaveDates',
+      'consultationModes'
+    ];
+    const updates = {};
+    for (const key of ALLOWED_SCHEDULE_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(req.body, key)) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    const updated = await dbStore.updateDoctorAvailability(req.params.id, updates);
+    if (Array.isArray(updates.workingDays)) {
+      await dbStore.updateDoctor(req.params.id, { availableDays: updates.workingDays });
+    }
+
+    await dbStore.logAudit({
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      action: 'UPDATE_DOCTOR_AVAILABILITY',
+      entityType: 'DOCTOR',
+      entityId: req.params.id,
+      details: `Updated schedule for ${doctor.name}`
+    });
+
+    res.json(updated);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Approve or reject doctor verification status (Admin only)
+router.patch('/:id/verify', verifyAuth, authorizeRoles('ADMIN'), async (req, res) => {
+  try {
+    const { verificationStatus } = req.body;
+    const allowed = ['VERIFIED', 'PENDING', 'REJECTED'];
+    const normalized = String(verificationStatus || '').toUpperCase();
+    if (!allowed.includes(normalized)) {
+      return res.status(400).json({ error: 'verificationStatus must be VERIFIED, PENDING, or REJECTED.' });
+    }
+
+    const doctor = await dbStore.getDoctorById(req.params.id);
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found.' });
+    }
+
+    const updated = await dbStore.updateDoctor(req.params.id, { verificationStatus: normalized });
+
+    await dbStore.logAudit({
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      action: 'VERIFY_DOCTOR',
+      entityType: 'DOCTOR',
+      entityId: req.params.id,
+      details: `Set verificationStatus for ${doctor.name} to ${normalized}`
+    });
+
+    res.json(updated);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Create doctor (Admin only)
 router.post('/', verifyAuth, authorizeRoles('ADMIN'), async (req, res) => {
   try {

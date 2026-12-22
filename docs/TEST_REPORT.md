@@ -8,13 +8,13 @@
 | Suite | Command | Result |
 |---|---|---|
 | Backend Unit Tests | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
-| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **20 Passed, 0 Failed** |
+| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **22 Passed, 0 Failed** |
 | Python AI, Ollama & RAG (mocked Ollama) | `python test_ai.py` (Python 3.11) | **17 Passed, 0 Failed** |
-| Web Production Build | `npm run build:web` | **PASS** (`13.90s`, 0 errors, 0 warnings; entry JS `130.43 kB` / `39.01 kB` gzip) |
+| Web Production Build | `npm run build:web` | **PASS** (`9.01s`, 0 errors, 0 warnings; entry JS `135.86 kB` / `39.88 kB` gzip) |
 | Mobile TypeScript Check | `cd mobile && npx tsc --noEmit` | **PASS** (0 errors) |
 | Production DB Fail-Fast Guard | `NODE_ENV=production` empty `MONGODB_URI` probe | **PASS** (throws fatal error) |
 
-**Total Automated Tests: 61 Passed, 0 Failed.**
+**Total Automated Tests: 63 Passed, 0 Failed.**
 
 ## New Tests Added (2026-12-22)
 
@@ -22,6 +22,8 @@
 2. Patient profile update ignores mass-assignment fields (`role`, `accountStatus`) and medical records do not default to a public dummy PDF URL.
 3. Node AI chat fallback blocks prompt-injection and unauthorized prescription requests (`SAFETY_PROMPT_GUARD`).
 4. Newly created doctors start with `rating: 0` and `verificationStatus: 'PENDING'`, and analytics overview trends are dynamically computed for the last 7 days (no hardcoded October values).
+5. Admin doctor verification (`PATCH /api/doctors/:id/verify`) enforces ADMIN-only RBAC, and doctor availability updates (`PUT /api/doctors/:id/availability`) reject cross-doctor edits (`403`).
+6. Account deletion (`DELETE /api/auth/account`) requires password confirmation (`401` on wrong password), removes user data, and invalidates subsequent `/api/auth/me` access (`401`).
 
 ## Not Verified in This Environment
 
