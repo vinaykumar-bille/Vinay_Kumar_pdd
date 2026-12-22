@@ -42,4 +42,7 @@
 1. **Live MongoDB Atlas (`MONGODB_URI`)** — `mongoStore.js` Mongoose persistence adapter is now wired; provide `MONGODB_URI` in `backend/.env` to run live Atlas persistence tests.
 2. **Outbound SMTP Credentials** — Zero-dependency `emailService.js` (SMTPS/STARTTLS) is wired into `/register` and `/forgot-password`; configure `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` in secret storage for real delivery.
 3. **Production Encryption Key (`DOCUMENT_ENCRYPTION_KEY`)** — Set a 32+ char key in production for AES-256-GCM medical record encryption (or swap `storageService.js` to private S3/R2/GCS bucket).
-4. **Native Mobile Push Client (`expo-notifications`):** Backend device-token endpoints (`POST/DELETE /api/notifications/device-token`) with `ExponentPushToken[...]` validation are ready; installing `expo-notifications` on mobile is deferred to avoid adding unverified native modules without physical device testing.
+4. **Isolated Major Upgrade Branches Verified (2026-12-22):**
+   - `chore/upgrade-mongoose-9` (`bb8e700`): **`0` vulnerabilities** (all `2` critical resolved), **`49/49` backend tests passed** (awaiting approval + live Atlas test before merge into `development/phase-2`).
+   - `chore/upgrade-react-router-7` (`5ee4f40`): **`0` prod vulnerabilities**, **`vite build` passed in `8.37s`** (awaiting approval before merge into `development/phase-2`).
+5. **Native Push Notifications:** `expo-notifications`, `expo-device`, and `expo-constants` are now installed and wired in `mobile/src/utils/pushNotifications.ts` with safe Expo Go/simulator/placeholder-`projectId` guards (`expo-doctor` `20/20`). Real Android push delivery requires `eas init` and a development/standalone build.

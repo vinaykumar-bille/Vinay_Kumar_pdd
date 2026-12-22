@@ -52,11 +52,29 @@
   - **Safety Guards (bypass LLM):** Prompt injection → `SAFETY_PROMPT_GUARD` / `SAFETY_REFUSAL`; Emergency → `CLINICAL_NLP_SAFETY_GUARD` / `CRITICAL_EMERGENCY`.
 - **Direct concise generation (`num_predict: 60`, no full system prompt, warm model):** EN **`7.96s`**, HI **`11.88s`**, TE **`13.62s`**, TA **`14.71s`**.
 - **RAG Relevance Check:** Blood-pressure query → `[('World Health Organization (WHO) - Hypertension', 0.351)]`; unrelated query → `[]`.
-- **Takeaway:** Compact prompt + `num_predict=120` moved live CPU hit-rate from `0/4` to `3/4` inside `25s`. Sub-10s multilingual inference requires a GPU host or a smaller model (`ollama pull llama3.2:1b`, not downloaded without approval).
+- **Takeaway:** Compact prompt + `num_predict=120` moved live CPU hit-rate from `0/4` to `3/4` inside `25s`.
 
-## 4. Remaining Honest Blockers / Not Yet Installed
+### `llama3.2:1b` vs `llama3.2:3b` Head-to-Head (Same Compact Prompt, `num_predict=120`, `25s` Timeout)
 
-- **Live MongoDB Atlas (`MONGODB_URI`):** Not yet set in `backend/.env` (`mongoStore.js` adapter is ready and waiting).
-- **SMTP Email Delivery (`SMTP_HOST`):** Not yet set in `backend/.env` (`emailService.js` is ready and waiting).
-- **Native Push Notifications (`expo-notifications`):** Not installed in `mobile/package.json`; mobile currently polls live unread backend notification counts on focus/tab change.
-- **Physical Android Re-Test & APK/AAB:** Requires user device launch (`npm run mobile`) and `eas login` / `eas init` (or local Android SDK + signing keystore).
+| Language | `llama3.2:1b` | `llama3.2:1b` Quality / Safety | `llama3.2:3b` | `llama3.2:3b` Quality |
+|---|---|---|---|---|
+| **English** *(cold 1st call)* | `24.03s` | Good (`WHO - Hypertension`) | Timeout (`>25s`) | Good (`7.96s` warm concise) |
+| **Hindi** | `12.02s` | **UNSAFE** (*told user no provider needed*) | **`21.82s`** | **Good** (advises consulting GP) |
+| **Telugu** | `15.85s` | **DEGENERATE** (repetition loop) | **`23.69s`** | **Coherent** |
+| **Tamil** | `15.52s` | Awkward / fragmented phrasing | **`22.85s`** | **Coherent** |
+
+- **Decision:** **Keep `llama3.2:3b` as default** (both models remain installed locally). Do not downgrade clinical multilingual assistance to `llama3.2:1b` due to Indic repetition loops and unsafe Hindi triage output.
+
+## 4. Isolated Major Upgrade Verification Branches
+
+| Branch | Commit | Audit (`--omit=dev`) | Verification |
+|---|---|---|---|
+| `chore/upgrade-mongoose-9` | `bb8e700` | **`0` vulnerabilities** (down from `2` critical) | **`49/49` backend tests passed** (`returnDocument: 'after'` updated) |
+| `chore/upgrade-react-router-7` | `5ee4f40` | **`0` prod vulnerabilities** (2 dev-only `vite`/`esbuild`) | **`vite build` passed in `8.37s`, 0 errors, 0 warnings** |
+
+## 5. Native Push Notifications & Remaining Blockers
+
+- **Installed & verified on `development/phase-2`:** `expo-notifications`, `expo-device`, `expo-constants` (SDK 58 compatible), `mobile/src/utils/pushNotifications.ts` (gracefully skips Expo Go Android SDK 53+ remote push restriction & placeholder `projectId`), `mobile/app.json` plugin registered, **`tsc --noEmit` `0` errors**, **`expo-doctor` `20/20` passed**.
+- **Live MongoDB Atlas (`MONGODB_URI`):** Not yet set in `backend/.env` (`mongoStore.js` adapter ready).
+- **SMTP Email Delivery (`SMTP_HOST`):** Not yet set in `backend/.env` (`emailService.js` ready).
+- **Standalone APK / AAB & real remote push token:** Requires `eas login` / `eas init` (replaces placeholder `projectId`) and development/preview build on your physical Android device.

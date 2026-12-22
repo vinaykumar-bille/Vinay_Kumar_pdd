@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Role } from '../types';
 import mobileApi, { DEMO_MODE, setAuthToken } from '../services/api';
 import { saveSession, loadSession, clearSession } from '../utils/secureStorage';
+import { registerForPushNotificationsAsync, unregisterPushNotificationsAsync } from '../utils/pushNotifications';
 
 interface AuthContextType {
   user: User | null;
@@ -75,6 +76,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(data.token);
       setAuthToken(data.token);
       await saveSession(data.token, JSON.stringify(userObj));
+      registerForPushNotificationsAsync().catch(() => {});
       return userObj;
     } finally {
       setLoading(false);
@@ -99,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    unregisterPushNotificationsAsync().catch(() => {});
     setUser(null);
     setToken(null);
     setAuthToken(null);

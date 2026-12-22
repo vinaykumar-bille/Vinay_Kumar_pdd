@@ -239,6 +239,22 @@ export const mobileApi = {
       } catch (e) {
         throw formatApiError(e, 'Unable to update notifications.');
       }
+    },
+    registerDeviceToken: async (token: string, platform: string = 'android') => {
+      try {
+        const res = await axiosClient.post('/notifications/device-token', { token, platform });
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to register push notification token.');
+      }
+    },
+    unregisterDeviceToken: async (token: string) => {
+      try {
+        const res = await axiosClient.delete('/notifications/device-token', { data: { token } });
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to remove push notification token.');
+      }
     }
   },
 
