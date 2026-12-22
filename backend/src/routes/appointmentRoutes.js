@@ -22,6 +22,56 @@ router.get('/', verifyAuth, async (req, res) => {
   }
 });
 
+// Authorized telehealth session access (assigned PATIENT, assigned DOCTOR, or ADMIN only)
+router.get('/:id/telehealth-session', verifyAuth, authorizeRoles('PATIENT', 'DOCTOR', 'ADMIN'), async (req, res) => {
+  try {
+    const appt = await dbStore.getAppointmentById(req.params.id);
+    if (!appt) {
+      return res.status(404).json({ error: 'Appointment not found.' });
+    }
+    if (req.user.role === 'PATIENT' && appt.patientId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You are not a participant in this consultation.' });
+    }
+    if (req.user.role === 'DOCTOR' && appt.doctorId !== req.user.docId && appt.doctorId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You are not the assigned physician for this consultation.' });
+    }
+    if (appt.consultationType !== 'VIDEO') {
+      return res.status(400).json({ error: 'This appointment is scheduled as In-Person and does not have a telehealth session.' });
+    }
+    if (['CANCELLED', 'REJECTED'].includes(appt.status)) {
+      return res.status(400).json({ error: `Telehealth session unavailable for ${appt.status.toLowerCase()} appointment.` });
+    }
+
+    await dbStore.logAudit({
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      action: 'TELEHEALTH_SESSION_ACCESSED',
+      entityType: 'APPOINTMENT',
+      entityId: appt.appointmentNumber || appt.id,
+      details: `Authorized ${req.user.role} accessed video consultation session metadata.`
+    });
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      appointmentId: appt.id,
+      appointmentNumber: appt.appointmentNumber,
+      status: appt.status,
+      department: appt.department,
+      appointmentDate: appt.appointmentDate,
+      startTime: appt.startTime,
+      patientName: appt.patientName,
+      doctorName: appt.doctorName,
+      reasonForVisit: appt.reasonForVisit,
+      doctorNotes: req.user.role === 'DOCTOR' || req.user.role === 'ADMIN' ? appt.doctorNotes : '',
+      videoMeetingUrl: appt.videoMeetingUrl || '',
+      privacyNotice: 'Do not share this meeting link publicly. Only authorized consultation participants may join.'
+    });
+  } catch {
+    res.status(500).json({ error: 'Unable to authorize telehealth session.' });
+  }
+});
+
 // Single appointment with ownership validation
 router.get('/:id', verifyAuth, async (req, res) => {
   try {

@@ -15,16 +15,30 @@ export const DEMO_MODE = Boolean(
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Auto-attach JWT auth token from localStorage if present
+const getCookieValue = (name) => {
+  if (typeof document === 'undefined' || !document.cookie) return '';
+  const match = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : '';
+};
+
+// Attach CSRF token on state-changing requests (cookie-based HttpOnly auth) + optional Bearer fallback
 axiosInstance.interceptors.request.use((config) => {
   const token = localStorage.getItem('medibook_jwt_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const method = String(config.method || 'get').toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    const csrfToken = getCookieValue('mediflow_csrf');
+    if (csrfToken) {
+      config.headers['X-CSRF-Token'] = csrfToken;
+    }
   }
   return config;
 });
@@ -101,6 +115,7 @@ export const api = {
   appointments: {
     getAll: (params) => apiRequest('get', '/appointments', null, params),
     getById: (id) => apiRequest('get', `/appointments/${id}`),
+    getTelehealthSession: (id) => apiRequest('get', `/appointments/${id}/telehealth-session`),
     create: (appData) => apiRequest('post', '/appointments', appData),
     updateStatus: (id, status, doctorNotes) =>
       apiRequest('patch', `/appointments/${id}/status`, { status, doctorNotes }),

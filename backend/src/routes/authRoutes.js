@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import dbStore from '../models/store.js';
-import { generateToken, verifyAuth } from '../middleware/auth.js';
+import { generateToken, verifyAuth, setAuthCookies, clearAuthCookies } from '../middleware/auth.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService.js';
 
 const router = express.Router();
@@ -62,6 +62,7 @@ router.post('/register', async (req, res) => {
     });
 
     const token = generateToken(newUser);
+    const csrfToken = setAuthCookies(res, token);
     const {
       passwordHash: _ph,
       verificationTokenHash: _vth,
@@ -79,6 +80,7 @@ router.post('/register', async (req, res) => {
       message: 'Account registered successfully.',
       user: userSafe,
       token,
+      csrfToken,
       emailVerificationStatus: mailResult.status
     });
   } catch (error) {
@@ -152,6 +154,7 @@ router.post('/login', async (req, res) => {
     }
 
     const token = generateToken(user);
+    const csrfToken = setAuthCookies(res, token);
     const {
       passwordHash: _ph,
       verificationTokenHash: _vth,
@@ -172,7 +175,8 @@ router.post('/login', async (req, res) => {
     res.json({
       message: 'Login successful.',
       user: userSafe,
-      token
+      token,
+      csrfToken
     });
   } catch {
     res.status(500).json({ error: 'Authentication failed.' });
@@ -198,8 +202,9 @@ router.get('/me', verifyAuth, async (req, res) => {
   }
 });
 
-// Logout
+// Logout (clears HttpOnly JWT & CSRF cookies)
 router.post('/logout', (_req, res) => {
+  clearAuthCookies(res);
   res.json({ success: true, message: 'Logged out successfully.' });
 });
 
@@ -221,6 +226,7 @@ router.delete('/account', verifyAuth, async (req, res) => {
       return res.status(404).json({ error: 'Account not found.' });
     }
 
+    clearAuthCookies(res);
     res.json({
       success: true,
       message: 'Your account and associated personal records have been permanently deleted.'

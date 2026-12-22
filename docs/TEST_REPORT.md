@@ -8,10 +8,10 @@
 | Suite | Command | Result |
 |---|---|---|
 | Backend Unit Tests | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
-| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **23 Passed, 0 Failed** |
+| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **25 Passed, 0 Failed** |
 | Python AI, Ollama & RAG (mocked Ollama) | `python test_ai.py` (Python 3.11) | **17 Passed, 0 Failed** |
-| **Total Automated Tests** | `npm run test:backend` + `test_ai.py` | **64 Passed, 0 Failed** |
-| Web Production Build | `npm run build:web` | **PASS** (`9.01s`, 0 errors, 0 warnings; entry JS `135.86 kB` / `39.88 kB` gzip) |
+| **Total Automated Tests** | `npm run test:backend` + `test_ai.py` | **66 Passed, 0 Failed** |
+| Web Production Build | `npm run build:web` | **PASS** (`29.71s`, 0 errors, 0 warnings; entry JS `136.29 kB` / `40.05 kB` gzip) |
 | Mobile TypeScript Check | `cd mobile && npx tsc --noEmit` | **PASS** (0 errors) |
 | Expo Doctor | `cd mobile && npx expo-doctor` | **PASS (20/20 checks passed, 0 issues)** |
 | Production DB Fail-Fast Guard | `NODE_ENV=production` empty `MONGODB_URI` probe | **PASS** (throws fatal error) |
@@ -42,9 +42,15 @@
   - **Hindi:** `OK` in **`11,880.5 ms`** (`11.88s`)
   - **Telugu:** `OK` in **`13,622.6 ms`** (`13.62s`)
   - **Tamil:** `OK` in **`14,713.4 ms`** (`14.71s`)
-- **Uncapped generation (`num_predict` unset):** English took **`93.5s`**; Telugu exceeded `120s` and fell back cleanly to `CLINICAL_RULE_FALLBACK`.
-- **Tuning applied:** Added `OLLAMA_NUM_PREDICT` (default `220`) to `ai-service/app/ollama_service.py` and `AI_CHAT_TIMEOUT_MS` (default `25000`) to `backend/src/services/aiService.js`.
+- **Actual app defaults (`num_predict: 220`, `timeout: 25.0s`, full `MEDIFLOW_SYSTEM_PROMPT` + RAG context on CPU `llama3.2:3b`):**
+  - **English:** timed out at `25s` (`totalMs=29,288.9`) → fell back cleanly to `CLINICAL_RULE_FALLBACK` (`dept=Cardiology`, citation: `WHO - Hypertension`).
+  - **Telugu:** timed out at `25s` (`totalMs=27,309.9`) → fell back cleanly in Telugu (`CLINICAL_RULE_FALLBACK`).
+  - **Tamil:** timed out at `25s` (`totalMs=27,091.9`) → fell back cleanly in Tamil (`CLINICAL_RULE_FALLBACK`).
+  - **Hindi:** timed out at `25s` (`totalMs=27,382.3`) → fell back cleanly in Hindi (`CLINICAL_RULE_FALLBACK`).
+  - **Safety Guards (bypass LLM):** Prompt injection → `SAFETY_PROMPT_GUARD` / `SAFETY_REFUSAL`; Emergency → `CLINICAL_NLP_SAFETY_GUARD` / `CRITICAL_EMERGENCY`.
+- **Direct concise generation (`num_predict: 60`, no full system prompt, warm model):** EN **`7.96s`**, HI **`11.88s`**, TE **`13.62s`**, TA **`14.71s`**.
 - **RAG Relevance Check:** Blood-pressure query → `[('World Health Organization (WHO) - Hypertension', 0.351)]`; unrelated query → `[]`.
+- **Takeaway:** On CPU-only hardware, full system prompt + `220` tokens exceeds `25s`. Live production LLM chat needs GPU hosting, a smaller quantized model (e.g. `llama3.2:1b`), or streaming SSE responses.
 
 ## 4. Remaining Honest Blockers / Not Yet Installed
 

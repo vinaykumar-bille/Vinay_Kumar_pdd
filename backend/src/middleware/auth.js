@@ -44,17 +44,74 @@ export const verifySocketToken = async (token) => {
   }
 };
 
+export const AUTH_COOKIE_NAME = 'mediflow_jwt';
+export const CSRF_COOKIE_NAME = 'mediflow_csrf';
+
+export const parseCookies = (cookieHeader) => {
+  const cookies = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return cookies;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) cookies[key] = decodeURIComponent(val);
+  }
+  return cookies;
+};
+
+export const setAuthCookies = (res, jwtToken) => {
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  const maxAgeSec = 24 * 60 * 60;
+  const secureFlag = IS_PROD ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [
+    `${AUTH_COOKIE_NAME}=${encodeURIComponent(jwtToken)}; HttpOnly; Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${secureFlag}`,
+    `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}; Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${secureFlag}`
+  ]);
+  return csrfToken;
+};
+
+export const clearAuthCookies = (res) => {
+  const secureFlag = IS_PROD ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [
+    `${AUTH_COOKIE_NAME}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`,
+    `${CSRF_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`
+  ]);
+};
+
 export const verifyAuth = async (req, res, next) => {
   try {
     let token = req.headers.authorization;
+    let usedCookieAuth = false;
+
     if (token && token.startsWith('Bearer ')) {
       token = token.slice(7, token.length).trim();
     } else if (req.headers['x-auth-token']) {
       token = String(req.headers['x-auth-token']).trim();
+    } else {
+      const cookies = parseCookies(req.headers?.cookie);
+      if (cookies[AUTH_COOKIE_NAME]) {
+        token = cookies[AUTH_COOKIE_NAME];
+        usedCookieAuth = true;
+      }
     }
 
     if (!token) {
       return res.status(401).json({ error: 'Authentication required. No token provided.' });
+    }
+
+    // Double-submit CSRF protection for cookie-authenticated state-changing requests
+    if (usedCookieAuth && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      const cookies = parseCookies(req.headers?.cookie);
+      const csrfCookie = cookies[CSRF_COOKIE_NAME] || '';
+      const csrfHeader = String(req.headers['x-csrf-token'] || '');
+      const validCsrf =
+        csrfCookie.length > 0 &&
+        csrfCookie.length === csrfHeader.length &&
+        crypto.timingSafeEqual(Buffer.from(csrfCookie), Buffer.from(csrfHeader));
+      if (!validCsrf) {
+        return res.status(403).json({ error: 'CSRF validation failed. Missing or invalid X-CSRF-Token header.' });
+      }
     }
 
     try {

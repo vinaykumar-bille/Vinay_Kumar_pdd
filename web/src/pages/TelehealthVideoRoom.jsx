@@ -25,7 +25,7 @@ export const TelehealthVideoRoom = () => {
     const fetchAppt = async () => {
       try {
         setLoading(true);
-        const data = await api.appointments.getById(appointmentId);
+        const data = await api.appointments.getTelehealthSession(appointmentId);
         setAppointment(data);
         if (data.doctorNotes) setDoctorNotes(data.doctorNotes);
 

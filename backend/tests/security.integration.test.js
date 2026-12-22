@@ -487,6 +487,80 @@ async function runIntegrationTests() {
     assert.strictEqual(del.status, 200);
   });
 
+  await test('HttpOnly cookie auth sets CSRF cookie and blocks cookie-based mutations missing X-CSRF-Token', async () => {
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'vinay@gmail.com', password: 'Password@123', role: 'patient' })
+    });
+    assert.strictEqual(loginRes.status, 200);
+    const setCookies = loginRes.headers.getSetCookie ? loginRes.headers.getSetCookie() : [];
+    const jwtCookie = setCookies.find((c) => c.startsWith('mediflow_jwt='));
+    const csrfCookie = setCookies.find((c) => c.startsWith('mediflow_csrf='));
+    assert(jwtCookie && jwtCookie.includes('HttpOnly') && jwtCookie.includes('SameSite=Lax'), 'JWT cookie must be HttpOnly and SameSite=Lax');
+    assert(csrfCookie, 'CSRF cookie must be issued');
+    const cookieHeader = `${jwtCookie.split(';')[0]}; ${csrfCookie.split(';')[0]}`;
+    const csrfValue = decodeURIComponent(csrfCookie.split(';')[0].split('=')[1]);
+
+    const meRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: cookieHeader }
+    });
+    assert.strictEqual(meRes.status, 200, 'HttpOnly cookie auth must work on GET /api/auth/me');
+
+    const badToken = await fetch(`${baseUrl}/api/notifications/device-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+      body: JSON.stringify({ token: 'ExponentPushToken[synthetic123456]', platform: 'android' })
+    });
+    assert.strictEqual(badToken.status, 403, 'Cookie-authenticated mutation without X-CSRF-Token must return 403');
+
+    const invalidPushFmt = await fetch(`${baseUrl}/api/notifications/device-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader, 'X-CSRF-Token': csrfValue },
+      body: JSON.stringify({ token: 'not-a-real-expo-token', platform: 'android' })
+    });
+    assert.strictEqual(invalidPushFmt.status, 400, 'Invalid Expo push token format must return 400');
+
+    const okPush = await fetch(`${baseUrl}/api/notifications/device-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader, 'X-CSRF-Token': csrfValue },
+      body: JSON.stringify({ token: 'ExponentPushToken[synthetic_dev_token_01]', platform: 'android' })
+    });
+    assert.strictEqual(okPush.status, 201, 'Valid push token with CSRF header must return 201');
+
+    const delPush = await fetch(`${baseUrl}/api/notifications/device-token`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader, 'X-CSRF-Token': csrfValue },
+      body: JSON.stringify({ token: 'ExponentPushToken[synthetic_dev_token_01]' })
+    });
+    assert.strictEqual(delPush.status, 200);
+  });
+
+  await test('Telehealth session endpoint strictly authorizes assigned participants and receptionist gets 403', async () => {
+    const telehealthAppt = await request('POST', '/api/appointments', {
+      token: patientAToken,
+      body: {
+        doctorId,
+        appointmentDate: nextMonday,
+        startTime: '03:00 PM',
+        consultationType: 'VIDEO',
+        reasonForVisit: 'Telehealth auth check'
+      }
+    });
+    assert.strictEqual(telehealthAppt.status, 201);
+    const apptId = telehealthAppt.data.id;
+
+    const ownerRes = await request('GET', `/api/appointments/${apptId}/telehealth-session`, { token: patientAToken });
+    assert.strictEqual(ownerRes.status, 200);
+    assert(ownerRes.data.privacyNotice, 'Must return privacy notice');
+
+    const otherPat = await request('GET', `/api/appointments/${apptId}/telehealth-session`, { token: patientBToken });
+    assert.strictEqual(otherPat.status, 403, 'Unrelated patient must receive 403');
+
+    const recepRes = await request('GET', `/api/appointments/${apptId}/telehealth-session`, { token: recepToken });
+    assert.strictEqual(recepRes.status, 403, 'Receptionist must not access private telehealth meeting URL');
+  });
+
   io.close();
   await new Promise((resolve) => server.close(resolve));
   console.log(`\nHTTP Security & Integration Results: ${passed} Passed, ${failed} Failed\n`);

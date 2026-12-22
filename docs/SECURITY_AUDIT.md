@@ -23,12 +23,14 @@
 | **Medium** | Mass assignment on `PUT /api/patients/:id` | Explicit allowlist of mutable fields; token hashes stripped from responses. |
 | **Medium** | Hardcoded `'Password@123'` assigned to walk-in patients | Replaced with CSPRNG 18-byte random password hash. |
 | **Medium** | Missing NoSQL / prototype pollution input guard & security headers | Added `sanitizeRequestInput`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `HSTS` (prod), and dedicated auth rate limiter. |
+| **High** | Web JWT stored only in `localStorage` | Added `HttpOnly`, `SameSite=Lax`, `Secure` (production) JWT cookie (`mediflow_jwt`) paired with double-submit `X-CSRF-Token` (`mediflow_csrf`) validation for cookie-authenticated mutations; web client clears `localStorage` token when cookie session is issued while preserving Bearer auth for native mobile apps. |
+| **High** | Telehealth session lacked dedicated participant-only endpoint | Added `GET /api/appointments/:id/telehealth-session` allowing only assigned `PATIENT`, assigned `DOCTOR`, or `ADMIN` (`403` for unrelated users and receptionists), enforcing `VIDEO` mode & active status, setting `Cache-Control: no-store`, and writing `TELEHEALTH_SESSION_ACCESSED` audit logs. |
 | **Medium** | Prompt-injection & prescription requests to AI assistant | Added prompt-injection refusal guard in **both** Python (`rag_service.py`) and Node fallback (`aiService.js`), plus deterministic emergency red-flag overrides. |
 
 ## Dependency Audit Snapshot (`npm audit --omit=dev`, 2026-12-22)
 
-- **`backend/`**: `4` total (`2` critical, `0` high, `2` moderate) — upstream breaking `mongoose@9` major.
-- **`web/`**: `2` total (`0` critical, `1` high, `1` moderate) — upstream breaking `react-router-dom@7` major.
+- **`backend/`**: **Reduced `4` → `2` total** (`2` critical, `0` high, `0` moderate). Safe `npm audit fix` resolved both `express` (`GHSA-4mjr-xmp4-gh2g` / `qs`) moderate findings. Remaining **`2` critical** (`mongodb` / `mongoose`) require breaking major **`mongoose@9.13.6`** (`GHSA-qmhq-mh7j-xr7c`, `GHSA-77w5-j825-v4qm`, `GHSA-c5cf-gf4q-92vj`) — **not** forced.
+- **`web/`**: `2` total (`0` critical, `1` high, `1` moderate) — `react-router` / `react-router-dom` (`GHSA-x8j4-g9rr-8j87`, `GHSA-wrjc-x8rr-h8h6`, `GHSA-7m2v-44vx-v55w`, SSR-only `GHSA-337j-9hxr-rhxg`). Fix requires breaking major **`react-router-dom@7.18.8`** — **not** forced.
 - **`mobile/`**: `13` total (`0` critical, `11` high, `2` moderate) — **ALL 13 trace to 3 build-time-only upstream advisories inside Expo SDK 58 tooling** (not bundled into the Android app runtime):
   - `GHSA-rwwr-mcmf-whxp` (**HIGH**, `plist` binary plist parser recursion — via `@expo/config-plugins` / `xcode` / `simple-plist`)
   - `GHSA-g3hv-75wg-m249` (**MODERATE**, `minimatch` globparts amplification DoS)
@@ -40,4 +42,4 @@
 1. **Live MongoDB Atlas (`MONGODB_URI`)** — `mongoStore.js` Mongoose persistence adapter is now wired; provide `MONGODB_URI` in `backend/.env` to run live Atlas persistence tests.
 2. **Outbound SMTP Credentials** — Zero-dependency `emailService.js` (SMTPS/STARTTLS) is wired into `/register` and `/forgot-password`; configure `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` in secret storage for real delivery.
 3. **Production Encryption Key (`DOCUMENT_ENCRYPTION_KEY`)** — Set a 32+ char key in production for AES-256-GCM medical record encryption (or swap `storageService.js` to private S3/R2/GCS bucket).
-4. **Web Token Storage Hardening** — Consider migrating web JWTs from `localStorage` to `HttpOnly; Secure; SameSite=Lax` cookies with CSRF protection.
+4. **Native Mobile Push Client (`expo-notifications`):** Backend device-token endpoints (`POST/DELETE /api/notifications/device-token`) with `ExponentPushToken[...]` validation are ready; installing `expo-notifications` on mobile is deferred to avoid adding unverified native modules without physical device testing.

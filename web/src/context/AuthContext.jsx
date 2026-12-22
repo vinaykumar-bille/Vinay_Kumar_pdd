@@ -8,37 +8,35 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Preserve authentication session across page refreshes and validate JWT against backend
+  // Preserve session across refreshes; verify via HttpOnly cookie / token against /auth/me
   useEffect(() => {
     let active = true;
     const savedUser = localStorage.getItem('medibook_active_user');
     const token = localStorage.getItem('medibook_jwt_token');
 
-    if (savedUser && token) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-        api.auth
-          .me()
-          .then((freshUser) => {
-            if (!active || !freshUser) return;
-            setUser(freshUser);
-            localStorage.setItem('medibook_active_user', JSON.stringify(freshUser));
-          })
-          .catch((err) => {
-            if (!active) return;
-            if (err?.response?.status === 401 || err?.response?.status === 403) {
-              setUser(null);
-              localStorage.removeItem('medibook_active_user');
-              localStorage.removeItem('medibook_jwt_token');
-            }
-          });
-      } catch {
-        localStorage.removeItem('medibook_active_user');
-        localStorage.removeItem('medibook_jwt_token');
+    if (savedUser || token) {
+      if (savedUser) {
+        try {
+          setUser(JSON.parse(savedUser));
+        } catch {
+          localStorage.removeItem('medibook_active_user');
+        }
       }
-    } else if (savedUser && !token) {
-      localStorage.removeItem('medibook_active_user');
+      api.auth
+        .me()
+        .then((freshUser) => {
+          if (!active || !freshUser) return;
+          setUser(freshUser);
+          localStorage.setItem('medibook_active_user', JSON.stringify(freshUser));
+        })
+        .catch((err) => {
+          if (!active) return;
+          if (err?.response?.status === 401 || err?.response?.status === 403) {
+            setUser(null);
+            localStorage.removeItem('medibook_active_user');
+            localStorage.removeItem('medibook_jwt_token');
+          }
+        });
     }
     setLoading(false);
     return () => {
@@ -56,13 +54,18 @@ export const AuthProvider = ({ children }) => {
     setError(null);
     try {
       const data = await api.auth.login(email, role, password);
-      if (!data?.token) {
-        throw new Error('Authentication server did not return a valid session token.');
+      if (!data?.token && !data?.user) {
+        throw new Error('Authentication server did not return a valid session.');
       }
       const userObj = data.user || data;
       setUser(userObj);
       localStorage.setItem('medibook_active_user', JSON.stringify(userObj));
-      localStorage.setItem('medibook_jwt_token', data.token);
+      // Prefer HttpOnly server cookie for web; keep fallback cleared in production if server issued cookie
+      if (data.token && !data.csrfToken) {
+        localStorage.setItem('medibook_jwt_token', data.token);
+      } else {
+        localStorage.removeItem('medibook_jwt_token');
+      }
       setLoading(false);
       return userObj;
     } catch (err) {
@@ -80,10 +83,14 @@ export const AuthProvider = ({ children }) => {
       const data = await api.auth.register(userData);
       const userObj = data.user || data;
       const normalizedRole = (userObj.role || '').toUpperCase();
-      if (normalizedRole === 'PATIENT' && data.token) {
+      if (normalizedRole === 'PATIENT') {
         setUser(userObj);
         localStorage.setItem('medibook_active_user', JSON.stringify(userObj));
-        localStorage.setItem('medibook_jwt_token', data.token);
+        if (data.token && !data.csrfToken) {
+          localStorage.setItem('medibook_jwt_token', data.token);
+        } else {
+          localStorage.removeItem('medibook_jwt_token');
+        }
       }
       setLoading(false);
       return userObj;
@@ -121,7 +128,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     updateUser,
     isDemoModeEnabled: DEMO_MODE,
-    isAuthenticated: Boolean(user && localStorage.getItem('medibook_jwt_token')),
+    isAuthenticated: Boolean(user),
     role,
     isPatient: role === 'PATIENT',
     isDoctor: role === 'DOCTOR',
