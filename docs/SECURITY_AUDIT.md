@@ -29,7 +29,11 @@
 
 - **`backend/`**: `4` total (`2` critical, `0` high, `2` moderate) — upstream breaking `mongoose@9` major.
 - **`web/`**: `2` total (`0` critical, `1` high, `1` moderate) — upstream breaking `react-router-dom@7` major.
-- **`mobile/`**: `13` total (`0` critical, `11` high, `2` moderate) — detailed package lookup hit a transient `registry.npmjs.org` error; inspect locally with `cd mobile && npm audit --omit=dev` (do not run `--force`).
+- **`mobile/`**: `13` total (`0` critical, `11` high, `2` moderate) — **ALL 13 trace to 3 build-time-only upstream advisories inside Expo SDK 58 tooling** (not bundled into the Android app runtime):
+  - `GHSA-rwwr-mcmf-whxp` (**HIGH**, `plist` binary plist parser recursion — via `@expo/config-plugins` / `xcode` / `simple-plist`)
+  - `GHSA-g3hv-75wg-m249` (**MODERATE**, `minimatch` globparts amplification DoS)
+  - `GHSA-c859-jr93-m5j4` (**MODERATE**, `minimatch.escape()` mismatch)
+  - *Why not auto-fixed:* `npm audit fix --force` downgrades `expo` from SDK `58` back to SDK `52` (`major=true`), which would break the working Android app. Track upstream Expo SDK 58 patch releases instead.
 
 ## Remaining External Setup Items
 

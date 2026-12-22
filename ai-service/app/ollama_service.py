@@ -273,7 +273,8 @@ class OllamaService:
             "stream": False,
             "options": {
                 "temperature": temperature,
-                "top_p": 0.9
+                "top_p": 0.9,
+                "num_predict": int(os.environ.get("OLLAMA_NUM_PREDICT", "220"))
             }
         }
 

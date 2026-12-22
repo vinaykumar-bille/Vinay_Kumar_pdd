@@ -366,12 +366,13 @@ export const aiService = {
     }
 
     // 2. Try calling Python FastAPI AI microservice with Ollama LLM integration
+    const aiChatTimeoutMs = Number(process.env.AI_CHAT_TIMEOUT_MS || 25000);
     try {
       const response = await fetch(`${AI_SERVICE_URL}/api/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: trimmed, history, language }),
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(aiChatTimeoutMs)
       });
       if (response.ok) {
         const data = await response.json();
