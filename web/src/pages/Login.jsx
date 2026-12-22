@@ -19,8 +19,8 @@ export const Login = () => {
 
   const devDemoAccounts = {
     patient: { name: 'Vinay Kumar (Patient)', email: 'vinay@gmail.com' },
-    doctor: { name: 'Dr. Amit Verma (Cardiology)', email: 'amit.verma@saveethamedicalcollege.com' },
-    receptionist: { name: 'Front Desk Staff', email: 'reception@saveethahospital.com' },
+    doctor: { name: 'Dr. Amit Verma (Cardiology)', email: 'amit.verma@medibook.ai' },
+    receptionist: { name: 'Front Desk Staff', email: 'receptionist@medibook.ai' },
     admin: { name: 'Administrator', email: 'admin@gmail.com' },
   };
 

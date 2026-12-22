@@ -101,8 +101,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setToken(null);
-    clearSession();
-    mobileApi.auth.logout();
+    setAuthToken(null);
+    clearSession().catch(() => {});
+    mobileApi.auth.logout().catch(() => {});
   };
 
   const demoLogin = async (targetRole: Role) => {
@@ -113,8 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const demoCredentials: Record<Role, { email: string; role: string }> = {
       PATIENT: { email: 'vinay@gmail.com', role: 'patient' },
-      DOCTOR: { email: 'amit.verma@saveethamedicalcollege.com', role: 'doctor' },
-      RECEPTIONIST: { email: 'reception@saveethahospital.com', role: 'receptionist' },
+      DOCTOR: { email: 'amit.verma@medibook.ai', role: 'doctor' },
+      RECEPTIONIST: { email: 'receptionist@medibook.ai', role: 'receptionist' },
       ADMIN: { email: 'admin@gmail.com', role: 'admin' }
     };
     const creds = demoCredentials[targetRole];
@@ -126,7 +127,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updated = { ...user, ...data };
       setUser(updated);
       if (token) {
-        saveSession(token, JSON.stringify(updated));
+        saveSession(token, JSON.stringify(updated)).catch(() => {});
       }
     }
   };

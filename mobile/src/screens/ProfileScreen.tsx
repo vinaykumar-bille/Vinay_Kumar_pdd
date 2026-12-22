@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert, ActivityIndicator } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { Role } from '../types';
 
@@ -8,12 +8,20 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
-  const { user, role, demoLogin, logout } = useAuth();
+  const { user, role, demoLogin, logout, isDemoModeEnabled, loading } = useAuth();
   const [legalModalVisible, setLegalModalVisible] = useState(false);
   const [legalDocType, setLegalDocType] = useState<'privacy' | 'terms'>('privacy');
+  const [switchError, setSwitchError] = useState('');
 
   const handleRoleSwitch = async (newRole: Role) => {
-    await demoLogin(newRole);
+    setSwitchError('');
+    try {
+      await demoLogin(newRole);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to switch demo account. Please check your connection and try again.';
+      setSwitchError(msg);
+      Alert.alert('Role Switch Unavailable', msg);
+    }
   };
 
   const handleLogout = () => {
@@ -33,8 +41,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{user?.name?.charAt(0) || 'U'}</Text>
         </View>
-        <Text style={styles.userName}>{user?.name || 'Vinay Kumar'}</Text>
-        <Text style={styles.userEmail}>{user?.email || 'vinay@gmail.com'}</Text>
+        <Text style={styles.userName}>{user?.name || 'Authenticated User'}</Text>
+        <Text style={styles.userEmail}>{user?.email || '—'}</Text>
         <View style={styles.roleBadge}>
           <Text style={styles.roleBadgeText}>Active Role: {role}</Text>
         </View>
@@ -46,43 +54,57 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
         <View style={styles.row}>
           <View style={styles.col}>
             <Text style={styles.label}>Blood Group</Text>
-            <Text style={styles.value}>{user?.bloodGroup || 'O+'}</Text>
+            <Text style={styles.value}>{user?.bloodGroup || 'Not specified'}</Text>
           </View>
           <View style={styles.col}>
             <Text style={styles.label}>Known Allergies</Text>
-            <Text style={styles.value}>{user?.allergies || 'None'}</Text>
+            <Text style={styles.value}>{user?.allergies || 'None recorded'}</Text>
           </View>
         </View>
         <View style={[styles.row, { marginTop: 12 }]}>
           <View style={styles.col}>
             <Text style={styles.label}>Registered Phone</Text>
-            <Text style={styles.value}>{user?.phone || '9876543210'}</Text>
+            <Text style={styles.value}>{user?.phone || 'Not provided'}</Text>
           </View>
           <View style={styles.col}>
             <Text style={styles.label}>Location City</Text>
-            <Text style={styles.value}>{user?.city || 'Chennai'}</Text>
+            <Text style={styles.value}>{user?.city || 'Not provided'}</Text>
           </View>
         </View>
       </View>
 
-      {/* Quick Role Switcher (Presentation Demo) */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Verified Clinical Roles</Text>
-        <Text style={styles.cardSub}>Switch your authenticated role for testing and presentation.</Text>
-        <View style={styles.rolesGrid}>
-          {(['PATIENT', 'DOCTOR', 'RECEPTIONIST', 'ADMIN'] as const).map(r => (
-            <TouchableOpacity
-              key={r}
-              style={[styles.roleSwitchBtn, role === r && styles.roleSwitchBtnActive]}
-              onPress={() => handleRoleSwitch(r)}
-            >
-              <Text style={[styles.roleSwitchText, role === r && styles.roleSwitchTextActive]}>
-                {r}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      {/* Quick Role Switcher (strictly hidden unless explicit dev demo mode is enabled) */}
+      {isDemoModeEnabled ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Development Demo Role Switcher</Text>
+          <Text style={styles.cardSub}>
+            Visible only in development builds with EXPO_PUBLIC_DEMO_MODE=true. Disabled in production.
+          </Text>
+          {switchError ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{switchError}</Text>
+            </View>
+          ) : null}
+          <View style={styles.rolesGrid}>
+            {(['PATIENT', 'DOCTOR', 'RECEPTIONIST', 'ADMIN'] as const).map(r => (
+              <TouchableOpacity
+                key={r}
+                disabled={loading}
+                style={[styles.roleSwitchBtn, role === r && styles.roleSwitchBtnActive, loading && { opacity: 0.6 }]}
+                onPress={() => handleRoleSwitch(r)}
+              >
+                {loading && role !== r ? (
+                  <ActivityIndicator size="small" color="#087F8C" />
+                ) : (
+                  <Text style={[styles.roleSwitchText, role === r && styles.roleSwitchTextActive]}>
+                    {r}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       {/* Legal & Compliance Section */}
       <View style={styles.card}>
@@ -294,6 +316,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  errorBox: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 8,
+    padding: 8,
+    marginBottom: 10,
+  },
+  errorText: {
+    fontSize: 11,
+    color: '#b91c1c',
+    fontWeight: '600',
   },
   roleSwitchBtn: {
     backgroundColor: '#f1f5f9',
