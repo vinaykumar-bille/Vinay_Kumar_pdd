@@ -321,7 +321,7 @@ export const mongoStore = {
 
   async updateUser(id, updateData) {
     if (!isObjectId(id)) return null;
-    const updated = await MongoModels.User.findByIdAndUpdate(id, { $set: updateData }, { new: true }).lean();
+    const updated = await MongoModels.User.findByIdAndUpdate(id, { $set: updateData }, { returnDocument: 'after' }).lean();
     return toPlain(updated);
   },
 
@@ -457,7 +457,7 @@ export const mongoStore = {
 
   async updateDoctor(id, data) {
     if (!isObjectId(id)) return null;
-    const updated = await MongoModels.Doctor.findByIdAndUpdate(id, { $set: data }, { new: true }).lean();
+    const updated = await MongoModels.Doctor.findByIdAndUpdate(id, { $set: data }, { returnDocument: 'after' }).lean();
     return toPlain(updated);
   },
 
@@ -528,7 +528,7 @@ export const mongoStore = {
     const updated = await MongoModels.DoctorAvailability.findOneAndUpdate(
       { doctorId },
       { $set: data },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     ).lean();
     return toPlain(updated);
   },
@@ -705,7 +705,7 @@ export const mongoStore = {
           $set: { appointmentDate: newDate, startTime: newStartTime, status: 'RESCHEDULED' },
           $push: { rescheduleHistory: historyEntry }
         },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean();
       const plain = toPlain(updated);
       await this.createNotification({
@@ -741,7 +741,7 @@ export const mongoStore = {
     const updated = await MongoModels.Appointment.findByIdAndUpdate(
       appt.id,
       { $set: { status: 'CANCELLED', cancellationReason: reason || 'Cancelled by user' } },
-      { new: true }
+      { returnDocument: 'after' }
     ).lean();
 
     await this.createNotification({
@@ -768,7 +768,7 @@ export const mongoStore = {
     const updates = { status };
     if (doctorNotes !== undefined) updates.doctorNotes = doctorNotes;
 
-    const updated = await MongoModels.Appointment.findByIdAndUpdate(appt.id, { $set: updates }, { new: true }).lean();
+    const updated = await MongoModels.Appointment.findByIdAndUpdate(appt.id, { $set: updates }, { returnDocument: 'after' }).lean();
     await this.createNotification({
       userId: appt.patientId,
       title: `Appointment Status: ${status}`,
@@ -891,7 +891,7 @@ export const mongoStore = {
 
   async markNotificationRead(id) {
     if (!isObjectId(id)) return null;
-    const updated = await MongoModels.Notification.findByIdAndUpdate(id, { $set: { read: true } }, { new: true }).lean();
+    const updated = await MongoModels.Notification.findByIdAndUpdate(id, { $set: { read: true } }, { returnDocument: 'after' }).lean();
     return toPlain(updated);
   },
 
