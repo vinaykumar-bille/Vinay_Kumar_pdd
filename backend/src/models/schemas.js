@@ -163,6 +163,7 @@ const MedicalRecordSchema = new mongoose.Schema({
   recordType: { type: String, default: 'LAB_REPORT' },
   description: { type: String, default: '' },
   fileUrl: { type: String, default: '' },
+  storageKey: { type: String, default: '' },
   uploadedAt: { type: String, default: '' }
 }, { timestamps: true });
 

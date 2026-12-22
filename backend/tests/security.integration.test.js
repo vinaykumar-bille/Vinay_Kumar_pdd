@@ -454,6 +454,39 @@ async function runIntegrationTests() {
     assert.strictEqual(afterMe.status, 401, 'Deleted user token must no longer authenticate');
   });
 
+  await test('Encrypted private medical record upload, authorized download, cross-patient 403, and cleanup', async () => {
+    const sampleContent = 'Synthetic Lab Report: Hemoglobin 13.8 g/dL (normal range)';
+    const contentBase64 = Buffer.from(sampleContent, 'utf8').toString('base64');
+
+    const upload = await request('POST', '/api/records', {
+      token: patientAToken,
+      body: {
+        fileName: 'synthetic_cbc.txt',
+        mimeType: 'text/plain',
+        recordType: 'LAB_REPORT',
+        description: 'Synthetic encrypted storage verification',
+        contentBase64
+      }
+    });
+    assert.strictEqual(upload.status, 201);
+    assert.strictEqual(upload.data.hasEncryptedFile, true);
+    assert.strictEqual(upload.data.storageKey, undefined, 'Internal storageKey must not be exposed');
+
+    const crossDownload = await request('GET', `/api/records/${upload.data.id}/download`, {
+      token: patientBToken
+    });
+    assert.strictEqual(crossDownload.status, 403, 'Cross-patient download must return 403');
+
+    const ownerDownload = await request('GET', `/api/records/${upload.data.id}/download`, {
+      token: patientAToken
+    });
+    assert.strictEqual(ownerDownload.status, 200);
+    assert.strictEqual(ownerDownload.data, sampleContent, 'Decrypted download must match original upload');
+
+    const del = await request('DELETE', `/api/records/${upload.data.id}`, { token: patientAToken });
+    assert.strictEqual(del.status, 200);
+  });
+
   io.close();
   await new Promise((resolve) => server.close(resolve));
   console.log(`\nHTTP Security & Integration Results: ${passed} Passed, ${failed} Failed\n`);

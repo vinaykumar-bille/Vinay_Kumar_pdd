@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { mongoStore, isMongoReady } from './mongoStore.js';
 import {
   initialUsers,
   initialDoctors,
@@ -782,6 +783,8 @@ class DataStore {
       recordType: data.recordType || 'Lab Report',
       description: data.description || '',
       fileUrl: data.fileUrl || '',
+      storageKey: data.storageKey || '',
+      mimeType: data.mimeType || '',
       uploadedAt: new Date().toISOString().split('T')[0]
     };
     this.records.unshift(newRecord);
@@ -912,5 +915,19 @@ class DataStore {
   }
 }
 
-export const dbStore = new DataStore();
+const memoryStore = new DataStore();
+
+/**
+ * Transparent persistence facade:
+ * - Routes every operation to MongoDB Atlas (mongoStore) when Mongoose is connected.
+ * - Uses in-memory memoryStore ONLY in non-production development/test mode.
+ *   (db.js throws on startup in NODE_ENV=production if MONGODB_URI is missing/unreachable.)
+ */
+export const dbStore = new Proxy(memoryStore, {
+  get(target, prop) {
+    const active = isMongoReady() ? mongoStore : target;
+    const value = active[prop];
+    return typeof value === 'function' ? value.bind(active) : value;
+  }
+});
 export default dbStore;

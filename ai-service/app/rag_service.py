@@ -148,7 +148,7 @@ def _cosine_similarity(vec_a: Counter, vec_b: Counter) -> float:
     return dot / (mag_a * mag_b)
 
 
-def retrieve_trusted_context(query: str, top_k: int = 2, min_score: float = 0.08) -> Tuple[str, List[Dict[str, Any]]]:
+def retrieve_trusted_context(query: str, top_k: int = 2, min_score: float = 0.14) -> Tuple[str, List[Dict[str, Any]]]:
     """
     Retrieves up to top_k relevant trusted healthcare education entries and returns:
       (formatted_context_block, citations_list)

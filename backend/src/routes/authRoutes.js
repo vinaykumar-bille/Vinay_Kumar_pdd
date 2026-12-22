@@ -3,6 +3,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import dbStore from '../models/store.js';
 import { generateToken, verifyAuth } from '../middleware/auth.js';
+import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService.js';
 
 const router = express.Router();
 
@@ -68,11 +69,17 @@ router.post('/register', async (req, res) => {
       ...userSafe
     } = newUser;
 
+    const mailResult = await sendVerificationEmail({
+      email: newUser.email,
+      name: newUser.name,
+      verificationToken
+    });
+
     res.status(201).json({
       message: 'Account registered successfully.',
       user: userSafe,
       token,
-      emailVerificationStatus: process.env.SMTP_HOST ? 'DISPATCHED' : 'SMTP_NOT_CONFIGURED'
+      emailVerificationStatus: mailResult.status
     });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -267,6 +274,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const user = await dbStore.findUserByEmail(String(email).trim());
+    let deliveryStatus = process.env.SMTP_HOST ? 'DISPATCHED' : 'SMTP_NOT_CONFIGURED';
     if (user) {
       const resetToken = crypto.randomBytes(32).toString('hex');
       await dbStore.updateUser(user.id, {
@@ -282,13 +290,18 @@ router.post('/forgot-password', async (req, res) => {
         entityId: user.id,
         details: 'Single-use password reset token generated (30-minute expiry).'
       });
-      // Outbound email delivery requires configured SMTP provider (never log raw token)
+      const mailResult = await sendPasswordResetEmail({
+        email: user.email,
+        name: user.name,
+        resetToken
+      });
+      deliveryStatus = mailResult.status;
     }
 
     res.json({
       success: true,
       message: 'If an account exists for that email address, password reset instructions have been prepared.',
-      deliveryStatus: process.env.SMTP_HOST ? 'DISPATCHED' : 'SMTP_NOT_CONFIGURED'
+      deliveryStatus
     });
   } catch {
     res.status(500).json({ error: 'Unable to process password reset request.' });

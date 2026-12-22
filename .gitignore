@@ -23,6 +23,11 @@ out/
 .next/
 web/dist/
 
+# Private Encrypted Medical Record Storage (NEVER COMMIT)
+private_storage/
+**/private_storage/
+*.enc
+
 # Expo / Mobile artifacts
 .expo/
 */.expo/

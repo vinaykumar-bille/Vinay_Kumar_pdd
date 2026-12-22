@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import { seedMongoIfEmpty } from '../models/mongoStore.js';
 
 dotenv.config();
 
@@ -17,6 +18,10 @@ export const connectDB = async () => {
       });
       isConnectedToMongo = true;
       console.log('MongoDB connected successfully.');
+      const seedRes = await seedMongoIfEmpty().catch((e) => ({ seeded: false, reason: e.message }));
+      if (seedRes?.seeded) {
+        console.log(`Initialized empty MongoDB Atlas database with synthetic baseline data (${seedRes.users} users, ${seedRes.doctors} doctors).`);
+      }
       return true;
     } catch (err) {
       // Never print the URI or embedded credentials in logs

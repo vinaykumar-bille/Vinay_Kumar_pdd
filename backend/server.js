@@ -6,6 +6,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import rateLimit from 'express-rate-limit';
 
 import { connectDB, disconnectDB, getDbStatus } from './src/config/db.js';
+import { getEmailStatus } from './src/services/emailService.js';
 import openApiSpec from './src/config/openapi.js';
 import dbStore from './src/models/store.js';
 import {
@@ -140,6 +141,7 @@ app.get('/api/health', (_req, res) => {
     product: 'MediFlow AI Healthcare Platform',
     version: '1.2.2',
     database: getDbStatus(),
+    email: getEmailStatus(),
     timestamp: new Date().toISOString()
   });
 });
