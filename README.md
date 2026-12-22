@@ -119,32 +119,37 @@ MediFlow AI includes an automated test suite across backend and AI services:
 # Run all automated tests (Node.js + Python)
 npm test
 
-# Run backend unit & security tests (24 tests)
+# Run backend unit & HTTP security tests (49 tests: 24 unit + 25 integration)
 npm run test:backend
 
-# Run Python AI & Ollama tests (13 tests)
+# Run Python AI, Ollama & RAG tests (17 tests)
 npm run test:ai
 
-# Build web frontend
+# Build web frontend (lazy-split Vite production bundle)
 npm run build:web
 
 # Typecheck mobile TypeScript
 cd mobile && npx tsc --noEmit
 ```
 
-All 37 automated tests verify:
-- Dynamic availability slot calculation and doctor working-day validation.
-- Concurrency-safe double-booking prevention.
-- Role-based authorization (RBAC) and record ownership protection.
-- Strict credential validation rejecting invalid passwords with 401.
-- Ollama local LLM chat, multilingual prompts, and emergency red-flag override.
-- Unhandled request timeouts and graceful clinical fallbacks.
+All **66 automated tests** verify:
+- Dynamic availability slot calculation, working-day checks, and concurrency-safe double-booking prevention (`201` + `409`).
+- `HttpOnly` + `SameSite=Lax` cookie auth with double-submit `X-CSRF-Token` validation and native Bearer token auth.
+- Role-based authorization (RBAC), cross-doctor appointment/prescription/schedule protection, and patient mass-assignment blocking.
+- AES-256-GCM encrypted private medical record upload/download with cross-patient `403` and audit logging.
+- Password-confirmed account deletion, admin doctor verification (`PATCH /api/doctors/:id/verify`), and telehealth participant authorization (`GET /api/appointments/:id/telehealth-session`).
+- Expo push device-token format validation (`POST/DELETE /api/notifications/device-token`).
+- Ollama local LLM chat (compact safety-preserving prompt), RAG citations, prompt-injection refusal, multilingual support (EN/TE/TA/HI), and emergency red-flag override.
 
 ---
 
 ## 📄 Documentation
 
-- [Master Development Prompt](docs/MASTER_PROMPT.md)
+- [Master Development Tracker](docs/MASTER_DEVELOPMENT_TRACKER.md)
+- [Test & Performance Report](docs/TEST_REPORT.md)
+- [Security Audit Summary](docs/SECURITY_AUDIT.md)
+- [Major Dependency Upgrade Review](docs/MAJOR_UPGRADE_REVIEW.md)
+- [Final Debug Report](docs/FINAL_DEBUG_REPORT.md)
 - [Changelog & Audit History](docs/CHANGELOG.md)
 - [Project Architecture & Status](docs/PROJECT_STATUS.md)
 - [Ollama Local LLM Integration Guide](docs/OLLAMA_INTEGRATION.md)
