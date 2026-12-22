@@ -797,9 +797,18 @@ class DataStore {
   }
 
   // --- NOTIFICATIONS ---
+  async getNotificationById(id) {
+    return this.notifications.find(n => n.id === id) || null;
+  }
+
   async getNotifications(userId) {
+    const seen = new Set();
     return this.notifications
-      .filter(n => n.userId === userId)
+      .filter(n => {
+        if (n.userId !== userId || seen.has(n.id)) return false;
+        seen.add(n.id);
+        return true;
+      })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
 
@@ -820,13 +829,21 @@ class DataStore {
 
   async markNotificationRead(id) {
     const notif = this.notifications.find(n => n.id === id);
-    if (notif) notif.read = true;
+    if (!notif) return null;
+    notif.read = true;
     return notif;
   }
 
   async markAllNotificationsRead(userId) {
-    this.notifications.filter(n => n.userId === userId).forEach(n => n.read = true);
+    this.notifications.filter(n => n.userId === userId).forEach(n => { n.read = true; });
     return { success: true };
+  }
+
+  async deleteNotification(id) {
+    const idx = this.notifications.findIndex(n => n.id === id);
+    if (idx === -1) return null;
+    const [removed] = this.notifications.splice(idx, 1);
+    return removed;
   }
 
   // --- AUDIT LOGS ---

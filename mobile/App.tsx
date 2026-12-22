@@ -22,7 +22,8 @@ import { AIAssistantScreen } from './src/screens/AIAssistantScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
-import { Doctor, Appointment } from './src/types';
+import { Doctor, Appointment, Notification } from './src/types';
+import { NotificationsModal } from './src/screens/NotificationsModal';
 
 type Tab = 'home' | 'doctors' | 'appointments' | 'prescriptions' | 'ai' | 'profile';
 
@@ -51,32 +52,91 @@ const MainNavigator: React.FC = () => {
   const [bookingDoctor, setBookingDoctor] = useState<Doctor | null>(null);
   const [activeVideoAppt, setActiveVideoAppt] = useState<Appointment | null>(null);
   const [searchInitialDept, setSearchInitialDept] = useState<string>('All');
-  const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifModalVisible, setNotifModalVisible] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifError, setNotifError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    if (!user?.id) {
-      setUnreadNotifications(0);
+  const dedupeNotifications = (items: Notification[]) => {
+    const seen = new Set<string>();
+    return items.filter((n) => {
+      if (!n?.id || seen.has(n.id)) return false;
+      seen.add(n.id);
+      return true;
+    });
+  };
+
+  const fetchNotifications = async (targetUserId?: string) => {
+    const uid = targetUserId || user?.id;
+    if (!uid) {
+      setNotifications([]);
+      setNotifError('');
       return;
     }
-    mobileApi.notifications
-      .getAll(user.id)
-      .then((items) => {
-        if (!active) return;
-        const count = Array.isArray(items) ? items.filter((n) => !n.read).length : 0;
-        setUnreadNotifications(count);
-      })
-      .catch(() => {
-        if (active) setUnreadNotifications(0);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.id, activeTab]);
+    setNotifLoading(true);
+    setNotifError('');
+    try {
+      const items = await mobileApi.notifications.getAll(uid);
+      setNotifications(Array.isArray(items) ? dedupeNotifications(items) : []);
+    } catch (err) {
+      setNotifError(err instanceof Error ? err.message : 'Unable to load notifications.');
+    } finally {
+      setNotifLoading(false);
+    }
+  };
+
+  // Clear stale notification state immediately on logout or account switch and sync from backend
+  useEffect(() => {
+    setNotifications([]);
+    setNotifError('');
+    setNotifModalVisible(false);
+    if (!user?.id) return;
+    fetchNotifications(user.id);
+  }, [user?.id]);
+
+  // Keep unread badge synced when navigating tabs or opening modal
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchNotifications(user.id);
+  }, [activeTab, notifModalVisible]);
+
+  const unreadNotifications = notifications.filter((n) => !n.read).length;
+
+  const handleMarkNotificationRead = async (id: string) => {
+    try {
+      await mobileApi.notifications.markOneAsRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    } catch (err) {
+      setNotifError(err instanceof Error ? err.message : 'Failed to mark notification as read.');
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    if (!user?.id) return;
+    try {
+      await mobileApi.notifications.markAsRead(user.id);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      setNotifError(err instanceof Error ? err.message : 'Failed to mark notifications as read.');
+    }
+  };
+
+  const handleDeleteNotification = async (id: string) => {
+    try {
+      await mobileApi.notifications.deleteNotification(id);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+    } catch (err) {
+      setNotifError(err instanceof Error ? err.message : 'Failed to delete notification.');
+    }
+  };
 
   // Android hardware back-button handling
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (notifModalVisible) {
+        setNotifModalVisible(false);
+        return true;
+      }
       if (activeVideoAppt) {
         setActiveVideoAppt(null);
         return true;
@@ -150,7 +210,10 @@ const MainNavigator: React.FC = () => {
         title="MediFlow AI"
         subtitle="Smart Healthcare & Appointments"
         unreadCount={unreadNotifications}
-        onNotificationPress={() => setActiveTab('appointments')}
+        onNotificationPress={() => {
+          setNotifModalVisible(true);
+          fetchNotifications(user?.id);
+        }}
       />
 
       <View style={styles.screenArea}>
@@ -200,6 +263,19 @@ const MainNavigator: React.FC = () => {
           </>
         )}
       </View>
+
+      {/* Authenticated User Notifications Panel */}
+      <NotificationsModal
+        visible={notifModalVisible}
+        notifications={notifications}
+        loading={notifLoading}
+        error={notifError}
+        onClose={() => setNotifModalVisible(false)}
+        onRefresh={() => fetchNotifications(user?.id)}
+        onMarkRead={handleMarkNotificationRead}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onDelete={handleDeleteNotification}
+      />
 
       {/* Telehealth Consultation Console Modal */}
       <Modal

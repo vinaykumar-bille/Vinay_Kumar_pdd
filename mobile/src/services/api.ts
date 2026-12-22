@@ -232,12 +232,28 @@ export const mobileApi = {
         throw formatApiError(e, 'Unable to load notifications from the server.');
       }
     },
+    markOneAsRead: async (id: string) => {
+      try {
+        const res = await axiosClient.patch(`/notifications/${id}/read`);
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to mark notification as read.');
+      }
+    },
     markAsRead: async (userId: string) => {
       try {
         const res = await axiosClient.put(`/notifications/${userId}/read`);
         return res.data;
       } catch (e) {
         throw formatApiError(e, 'Unable to update notifications.');
+      }
+    },
+    deleteNotification: async (id: string) => {
+      try {
+        const res = await axiosClient.delete(`/notifications/${id}`);
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to delete notification.');
       }
     },
     registerDeviceToken: async (token: string, platform: string = 'android') => {

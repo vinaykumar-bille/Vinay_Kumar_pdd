@@ -8,10 +8,10 @@
 | Suite | Command | Result |
 |---|---|---|
 | Backend Unit Tests | `node backend/tests/api.test.js` | **24 Passed, 0 Failed** |
-| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **25 Passed, 0 Failed** |
+| Backend HTTP Security & Integration | `node backend/tests/security.integration.test.js` | **26 Passed, 0 Failed** |
 | Python AI, Ollama & RAG (mocked Ollama) | `python test_ai.py` (Python 3.11) | **17 Passed, 0 Failed** |
-| **Total Automated Tests** | `npm run test:backend` + `test_ai.py` | **66 Passed, 0 Failed** |
-| Web Production Build | `npm run build:web` | **PASS** (`29.71s`, 0 errors, 0 warnings; entry JS `136.29 kB` / `40.05 kB` gzip) |
+| **Total Automated Tests** | `npm run test:backend` + `test_ai.py` | **67 Passed, 0 Failed** |
+| Web Production Build | `npm run build:web` | **PASS** (`44.44s`, 0 errors, 0 warnings; entry JS `141.44 kB` / `41.31 kB` gzip) |
 | Mobile TypeScript Check | `cd mobile && npx tsc --noEmit` | **PASS** (0 errors) |
 | Expo Doctor | `cd mobile && npx expo-doctor` | **PASS (20/20 checks passed, 0 issues)** |
 | Production DB Fail-Fast Guard | `NODE_ENV=production` empty `MONGODB_URI` probe | **PASS** (throws fatal error) |
@@ -77,4 +77,4 @@
 - **Installed & verified on `development/phase-2`:** `expo-notifications`, `expo-device`, `expo-constants` (SDK 58 compatible), `mobile/src/utils/pushNotifications.ts` (gracefully skips Expo Go Android SDK 53+ remote push restriction & placeholder `projectId`), `mobile/app.json` plugin registered, **`tsc --noEmit` `0` errors**, **`expo-doctor` `20/20` passed**.
 - **Live MongoDB Atlas (`MONGODB_URI`):** Not yet set in `backend/.env` (`mongoStore.js` adapter ready).
 - **SMTP Email Delivery (`SMTP_HOST`):** Not yet set in `backend/.env` (`emailService.js` ready).
-- **Standalone APK / AAB & real remote push token:** Requires `eas login` / `eas init` (replaces placeholder `projectId`) and development/preview build on your physical Android device.
+- **Notification System Fix Verified (2026-12-22):** Root cause was missing `NotificationsModal` on mobile (bell routed to `appointments` tab) and missing `NotificationBell` in web portals + missing `DELETE /api/notifications/:id` on backend. Added real modal (`mobile`), shared bell (`web` `Navbar` + `Sidebar` covering all 4 roles), `DELETE` + `404` + Socket.IO broadcasts (`backend`), deduplication, `"No notifications"` empty state, error banners, and logout/switch state clearing.

@@ -561,6 +561,35 @@ async function runIntegrationTests() {
     assert.strictEqual(recepRes.status, 403, 'Receptionist must not access private telehealth meeting URL');
   });
 
+  await test('Notifications lifecycle: unread count, mark read, mark all read, delete, cross-user 403, missing 404', async () => {
+    const initial = await request('GET', `/api/notifications/${patientAId}`, { token: patientAToken });
+    assert.strictEqual(initial.status, 200);
+    assert(Array.isArray(initial.data) && initial.data.length > 0, 'Patient A should have notifications from prior actions');
+    const firstId = initial.data[0].id;
+
+    const missingPatch = await request('PATCH', '/api/notifications/notif_does_not_exist/read', { token: patientAToken });
+    assert.strictEqual(missingPatch.status, 404);
+
+    const crossDel = await request('DELETE', `/api/notifications/${firstId}`, { token: patientBToken });
+    assert.strictEqual(crossDel.status, 403);
+
+    const markOne = await request('PATCH', `/api/notifications/${firstId}/read`, { token: patientAToken });
+    assert.strictEqual(markOne.status, 200);
+    assert.strictEqual(markOne.data.read, true);
+
+    const markAll = await request('PATCH', `/api/notifications/read-all/${patientAId}`, { token: patientAToken });
+    assert.strictEqual(markAll.status, 200);
+
+    const afterReadAll = await request('GET', `/api/notifications/${patientAId}`, { token: patientAToken });
+    assert.strictEqual(afterReadAll.data.filter((n) => !n.read).length, 0, 'All notifications must be read');
+
+    const delOk = await request('DELETE', `/api/notifications/${firstId}`, { token: patientAToken });
+    assert.strictEqual(delOk.status, 200);
+
+    const afterDel = await request('GET', `/api/notifications/${patientAId}`, { token: patientAToken });
+    assert(!afterDel.data.some((n) => n.id === firstId), 'Deleted notification must not reappear');
+  });
+
   io.close();
   await new Promise((resolve) => server.close(resolve));
   console.log(`\nHTTP Security & Integration Results: ${passed} Passed, ${failed} Failed\n`);

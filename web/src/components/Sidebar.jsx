@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 import {
   Calendar,
   PlusCircle,
@@ -71,14 +72,17 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
     <aside className="w-full md:w-64 bg-white border-r border-slate-200/80 flex flex-col min-h-screen shadow-xs">
       {/* Sidebar Header Account Visualizer */}
       <div className={`p-6 ${header.color} text-white`}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center border border-white/20 font-bold text-lg">
-            {user?.name?.charAt(0).toUpperCase()}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-10 h-10 flex-shrink-0 rounded-lg bg-white/15 flex items-center justify-center border border-white/20 font-bold text-lg">
+              {user?.name?.charAt(0).toUpperCase()}
+            </div>
+            <div className="overflow-hidden">
+              <h3 className="font-bold text-sm truncate">{user?.name}</h3>
+              <p className="text-[11px] text-white/80 font-medium truncate">{header.title}</p>
+            </div>
           </div>
-          <div className="overflow-hidden">
-            <h3 className="font-bold text-sm truncate">{user?.name}</h3>
-            <p className="text-[11px] text-white/80 font-medium truncate">{header.title}</p>
-          </div>
+          <NotificationBell onDark alignLeft />
         </div>
       </div>
 

@@ -137,6 +137,7 @@ export const api = {
     getAll: (userId) => apiRequest('get', `/notifications/${userId}`),
     markOneAsRead: (id) => apiRequest('patch', `/notifications/${id}/read`),
     markAsRead: (userId) => apiRequest('put', `/notifications/${userId}/read`),
+    delete: (id) => apiRequest('delete', `/notifications/${id}`),
   },
   receptionist: {
     getQueue: () => apiRequest('get', '/receptionist/queue'),

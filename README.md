@@ -119,7 +119,7 @@ MediFlow AI includes an automated test suite across backend and AI services:
 # Run all automated tests (Node.js + Python)
 npm test
 
-# Run backend unit & HTTP security tests (49 tests: 24 unit + 25 integration)
+# Run backend unit & HTTP security tests (50 tests: 24 unit + 26 integration)
 npm run test:backend
 
 # Run Python AI, Ollama & RAG tests (17 tests)
@@ -132,7 +132,7 @@ npm run build:web
 cd mobile && npx tsc --noEmit
 ```
 
-All **66 automated tests** verify:
+All **67 automated tests** verify:
 - Dynamic availability slot calculation, working-day checks, and concurrency-safe double-booking prevention (`201` + `409`).
 - `HttpOnly` + `SameSite=Lax` cookie auth with double-submit `X-CSRF-Token` validation and native Bearer token auth.
 - Role-based authorization (RBAC), cross-doctor appointment/prescription/schedule protection, and patient mass-assignment blocking.

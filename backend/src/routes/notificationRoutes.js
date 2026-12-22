@@ -72,15 +72,39 @@ router.get('/:userId', async (req, res) => {
 
 router.patch('/:id/read', async (req, res) => {
   try {
-    const userNotifs = await dbStore.getNotifications(req.user.id);
-    const ownsNotification = userNotifs.some((n) => n.id === req.params.id);
-    if (req.user.role !== 'ADMIN' && !ownsNotification) {
+    const target = await dbStore.getNotificationById(req.params.id);
+    if (!target) {
+      return res.status(404).json({ error: 'Notification not found.' });
+    }
+    if (req.user.role !== 'ADMIN' && target.userId !== req.user.id) {
       return res.status(403).json({ error: 'Access denied: You cannot modify another user\'s notification.' });
     }
     const notif = await dbStore.markNotificationRead(req.params.id);
+    if (req.io) {
+      req.io.to(`user_${target.userId}`).emit('notification:updated', notif);
+    }
     res.json(notif);
   } catch {
     res.status(500).json({ error: 'Unable to update notification.' });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const target = await dbStore.getNotificationById(req.params.id);
+    if (!target) {
+      return res.status(404).json({ error: 'Notification not found.' });
+    }
+    if (req.user.role !== 'ADMIN' && target.userId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You cannot delete another user\'s notification.' });
+    }
+    await dbStore.deleteNotification(req.params.id);
+    if (req.io) {
+      req.io.to(`user_${target.userId}`).emit('notification:deleted', { id: req.params.id });
+    }
+    res.json({ success: true, id: req.params.id });
+  } catch {
+    res.status(500).json({ error: 'Unable to delete notification.' });
   }
 });
 
@@ -90,6 +114,9 @@ router.patch('/read-all/:userId', async (req, res) => {
       return res.status(403).json({ error: 'Access denied: You can only update your own notifications.' });
     }
     const result = await dbStore.markAllNotificationsRead(req.params.userId);
+    if (req.io) {
+      req.io.to(`user_${req.params.userId}`).emit('notification:read-all', { userId: req.params.userId });
+    }
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Unable to update notifications.' });
@@ -102,6 +129,9 @@ router.put('/:userId/read', async (req, res) => {
       return res.status(403).json({ error: 'Access denied: You can only update your own notifications.' });
     }
     const result = await dbStore.markAllNotificationsRead(req.params.userId);
+    if (req.io) {
+      req.io.to(`user_${req.params.userId}`).emit('notification:read-all', { userId: req.params.userId });
+    }
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Unable to update notifications.' });

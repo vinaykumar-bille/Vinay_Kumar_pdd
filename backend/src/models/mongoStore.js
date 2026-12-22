@@ -873,6 +873,10 @@ export const mongoStore = {
     return { success: true };
   },
 
+  async getNotificationById(id) {
+    return findByIdSafe(MongoModels.Notification, id);
+  },
+
   async getNotifications(userId) {
     const docs = await MongoModels.Notification.find({ userId }).sort({ createdAt: -1 }).lean();
     return docs.map(toPlain);
@@ -898,6 +902,12 @@ export const mongoStore = {
   async markAllNotificationsRead(userId) {
     await MongoModels.Notification.updateMany({ userId }, { $set: { read: true } });
     return { success: true };
+  },
+
+  async deleteNotification(id) {
+    if (!isObjectId(id)) return null;
+    const removed = await MongoModels.Notification.findByIdAndDelete(id).lean();
+    return toPlain(removed);
   },
 
   async logAudit(logData) {

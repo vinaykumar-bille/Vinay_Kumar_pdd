@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Stethoscope, Menu, X, LogOut, User, LayoutDashboard, Smartphone } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 export const Navbar = () => {
   const { user, logout, isAuthenticated, role } = useAuth();
@@ -70,6 +71,7 @@ export const Navbar = () => {
 
             {isAuthenticated ? (
               <div className="flex items-center gap-3.5 border-l border-slate-200 pl-6">
+                <NotificationBell />
                 <Link
                   to={getDashboardPath()}
                   className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#15324F] font-semibold text-sm transition"
