@@ -32,16 +32,36 @@ router.get('/:id', verifyAuth, async (req, res) => {
   }
 });
 
-// Update patient profile - ownership check for patients, allowed for staff
+// Update patient profile - ownership check for patients, allowed for staff (allowlisted fields only)
 router.put('/:id', verifyAuth, async (req, res) => {
   try {
     if (req.user.role === 'PATIENT' && req.user.id !== req.params.id) {
       return res.status(403).json({ error: 'Access denied: You can only update your own patient profile.' });
     }
 
-    const updated = await dbStore.updatePatientProfile(req.params.id, req.body);
+    const ALLOWED_FIELDS = [
+      'name',
+      'phone',
+      'city',
+      'dateOfBirth',
+      'gender',
+      'bloodGroup',
+      'allergies',
+      'chronicConditions',
+      'emergencyContactName',
+      'emergencyContactPhone',
+      'medicalHistoryNotes'
+    ];
+    const sanitizedUpdates = {};
+    for (const key of ALLOWED_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(req.body, key)) {
+        sanitizedUpdates[key] = req.body[key];
+      }
+    }
+
+    const updated = await dbStore.updatePatientProfile(req.params.id, sanitizedUpdates);
     if (!updated) return res.status(404).json({ error: 'Patient not found.' });
-    const { passwordHash, ...safe } = updated;
+    const { passwordHash, verificationTokenHash, passwordResetTokenHash, ...safe } = updated;
     res.json(safe);
   } catch (error) {
     res.status(400).json({ error: error.message });

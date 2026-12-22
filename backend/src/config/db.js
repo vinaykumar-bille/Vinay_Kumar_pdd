@@ -30,10 +30,9 @@ export const connectDB = async () => {
     }
   } else {
     if (process.env.NODE_ENV === 'production') {
-      console.error('MONGODB_URI is required in production mode.');
-    } else {
-      console.log('MONGODB_URI not specified. Operating in non-persistent IN_MEMORY_DEV_ONLY mode.');
+      throw new Error('FATAL: MONGODB_URI is required in production mode. Silent fallback to in-memory storage is disabled.');
     }
+    console.log('MONGODB_URI not specified. Operating in non-persistent IN_MEMORY_DEV_ONLY mode.');
     isConnectedToMongo = false;
     return false;
   }

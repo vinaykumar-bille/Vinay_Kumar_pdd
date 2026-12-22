@@ -712,18 +712,22 @@ export const DoctorDashboard = () => {
                   <div>
                     <h3 className="font-extrabold text-2xl text-slate-900">{doctorProfile?.name || user?.name}</h3>
                     <p className="text-sm font-bold text-teal-600">{doctorProfile?.specialization || 'Clinical Specialist'} • {doctorProfile?.department}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">MediBook AI Verified Healthcare Professional</p>
+                    <p className="text-xs text-slate-400 mt-0.5">MediFlow AI Healthcare Professional</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-5 rounded-2xl border border-slate-100">
                   <div>
                     <span className="text-slate-400 block font-bold uppercase text-[9px]">Experience</span>
-                    <span className="font-extrabold text-slate-800 text-sm">{doctorProfile?.experience || 12} Years Active</span>
+                    <span className="font-extrabold text-slate-800 text-sm">
+                      {doctorProfile?.experienceYears !== undefined ? `${doctorProfile.experienceYears} Years Active` : 'Not specified'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-bold uppercase text-[9px]">Consultation Fee</span>
-                    <span className="font-extrabold text-slate-800 text-sm">₹{doctorProfile?.fees || 500}</span>
+                    <span className="font-extrabold text-slate-800 text-sm">
+                      {doctorProfile?.consultationFee !== undefined ? `₹${doctorProfile.consultationFee}` : 'Not specified'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-bold uppercase text-[9px]">Email Coordinates</span>
@@ -731,7 +735,7 @@ export const DoctorDashboard = () => {
                   </div>
                   <div>
                     <span className="text-slate-400 block font-bold uppercase text-[9px]">Affiliated Facility</span>
-                    <span className="font-semibold text-slate-700">Saveetha Medical College & Hospital</span>
+                    <span className="font-semibold text-slate-700">{doctorProfile?.clinicName || 'Not specified'}</span>
                   </div>
                 </div>
 

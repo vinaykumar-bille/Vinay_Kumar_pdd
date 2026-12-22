@@ -91,7 +91,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0284c7']} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#087F8C']} />}
     >
       {/* Personalized Welcome Header */}
       <View style={styles.greetingBar}>
@@ -330,10 +330,10 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0284c7',
+    shadowColor: '#087F8C',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   aiBadge: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   aiBannerButton: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0284c7',
+    color: '#087F8C',
   },
   actionGrid: {
     flexDirection: 'row',
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   },
   apptDept: {
     fontSize: 12,
-    color: '#0284c7',
+    color: '#087F8C',
     fontWeight: '600',
     marginTop: 1,
   },
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   },
   docSpecialty: {
     fontSize: 12,
-    color: '#0284c7',
+    color: '#087F8C',
     fontWeight: '600',
   },
   docDept: {
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   bookDocButton: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,

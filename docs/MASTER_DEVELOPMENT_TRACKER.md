@@ -4,7 +4,7 @@ Persistent milestone tracker for **MediFlow AI — AI-Powered Smart Doctor Appoi
 
 - **Repository:** `https://github.com/vinaykumar-bille/Vinay_Kumar_pdd.git`
 - **Working Branch:** `development/phase-2` (preserving `main` at `eb3703c`)
-- **Last Updated:** `2026-12-20`
+- **Last Updated:** `2026-12-22`
 
 Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs live env or further verification) | `[ ]` Pending | `[!]` Blocked by external credential/approval
 
@@ -16,10 +16,10 @@ Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs l
 |---|---|---|---|
 | **1** | Complete Repository Audit | `[x]` | Audited web, mobile, backend, AI service, CI, lockfiles, and `origin/security/phase-1-hardening`. |
 | **2** | Dependency & Environment Verification | `[x]` | Expo SDK 58 (`58.1.4`) installed (`498` pkgs), `expo-doctor` **20/20**, `expo install --check` clean; audit reduced from `52` → `4` (`0` critical). |
-| **3** | Backend Development | `[x]` | Hardened `server.js` (CORS, Socket.IO JWT auth, seed reset lock, graceful shutdown, security headers, auth rate limiter, `/api/docs/openapi.json`). |
-| **4** | MongoDB Atlas Database | `[!]` | Schemas, `Consultation`/`Feedback`/`UserSession`, indexes, and partial unique active-booking constraint complete. Live Atlas verification **blocked** until `MONGODB_URI` is provided. |
-| **5** | Authentication & Security | `[x]` | Closed privilege escalation on `/register`, unauthenticated `/reset-password` (now SHA-256 single-use expiring tokens), hardcoded `JWT_SECRET`, unprotected `notifications`/`receptionist`/`analytics` routes, doctor ownership on `PUT /doctors/:id`, NoSQL input sanitization, CSV formula neutralization. |
-| **6** | Remove Fake Production Data | `[x]` | Verified in commit `3ea0844`: removed all client fallback stores & fake ratings in web/mobile; gated demo mode behind explicit dev flags. |
+| **3** | Backend Development | `[x]` | Hardened `server.js`, added Socket.IO appointment room broadcasts, production DB fail-fast guard, `timingSafeEqual` token checks, doctor/prescription ownership RBAC, patient profile field allowlist, and record audit logs. |
+| **4** | MongoDB Atlas Database | `[!]` | Schemas, indexes, partial unique active-booking constraint, and production fail-fast guard complete. Live Atlas verification **blocked** until `MONGODB_URI` is provided. |
+| **5** | Authentication & Security | `[x]` | Closed doctor cross-appointment RBAC, prescription ownership, patient mass assignment, `timingSafeEqual` token comparison, public dummy PDF fallback, and FastAPI wildcard+credentials CORS. |
+| **6** | Remove Fake Production Data | `[x]` | Removed hardcoded doctor `rating: 4.8`/auto-verified, hardcoded Oct analytics trends, hardcoded AI forecast `145`/`82%`, fake DoctorDashboard fallbacks, placeholder phone number, and public dummy PDF URL. |
 | **7** | Patient Module | `[~]` | Core web & mobile flows verified via API lifecycle; full UI E2E and account deletion workflow pending. |
 | **8** | Doctor Module | `[~]` | Ownership & `verificationStatus` protection enforced; admin doctor-verification UI polish pending. |
 | **9** | Receptionist & Admin Modules | `[x]` | RBAC locked down; CSPRNG random passwords for walk-ins; CSV export & audit logs ADMIN-only and verified via HTTP tests. |
@@ -27,11 +27,11 @@ Status Legend: `[x]` Completed & Verified | `[~]` Implemented / Partial (needs l
 | **11** | AI Healthcare Assistant (RAG + Multilingual) | `[~]` | Lightweight local RAG (`rag_service.py`) with genuine WHO/CDC/NHS/MedlinePlus/MoHFW citations, prompt-injection guard, emergency override, and 4-language validation (`17/17` mocked tests pass). Live Ollama not run in automated test. |
 | **12** | Digital Prescriptions & Medical Records | `[~]` | Doctor-only Rx, ownership checks, file extension & `http(s)` URL validation verified. Private encrypted object storage needed for real files. |
 | **13** | Teleconsultation & Notifications | `[~]` | Socket.IO JWT auth & notification ownership RBAC complete & tested; outbound SMTP/push requires provider credentials. |
-| **14** | Professional Web Application | `[x]` | MediFlow Navy/Teal design, favicons, legal pages, code-split Vite build (`7.78s`, `0` chunk warnings). |
-| **15** | Complete Android Mobile Application | `[~]` | TypeScript passes (`0` errors), `eas.json` created; `app.json` placeholder `projectId` requires `eas init`; `expo-secure-store` recommended. |
-| **16** | Shared Web & Mobile Integration | `[~]` | Backend shared lifecycle verified via HTTP integration test (`register -> book -> race -> reschedule -> check-in -> rx -> read`). Physical Android device test pending. |
-| **17** | Complete Testing & QA | `[x]` | **57/57** automated tests pass (24 unit + 16 HTTP security/integration + 17 Python AI/RAG). Documented in `docs/TEST_REPORT.md`. |
-| **18** | Performance Optimization | `[x]` | Vite `manualChunks` splitting reduced main JS chunk from `1,068.55 kB` to `478.22 kB` (`7.78s` build, `0` warnings). |
+| **14** | Professional Web Application | `[x]` | Fixed `updateStatus` `PATCH` bug, authenticated CSV download, `146` JSX `class=` warnings, `Register.jsx` honest patient-only signup & real legal links, `ErrorBoundary`, `404` page, `/auth/me` verification, and `React.lazy` route splitting (**entry bundle `130.43 kB`, 0 warnings**). |
+| **15** | Complete Android Mobile Application | `[~]` | Replaced deprecated `SafeAreaView` & emoji icons, unified Navy/Teal palette across all screens, added Android `BackHandler`, `/auth/me` check, `Linking.openURL` video link, `videoMeetingUrl` type; `tsc --noEmit` **0 errors**. Physical phone re-test & `eas init` pending. |
+| **16** | Shared Web & Mobile Integration | `[~]` | Backend shared lifecycle verified via HTTP integration test (`register -> book -> race -> reschedule -> check-in -> rx -> read -> cross-doctor 403`). Physical Android device re-test pending. |
+| **17** | Complete Testing & QA | `[x]` | **61/61** automated tests pass (24 unit + 20 HTTP security/integration + 17 Python AI/RAG). Documented in `docs/TEST_REPORT.md`. |
+| **18** | Performance Optimization | `[x]` | Added `React.lazy` + `Suspense` route code-splitting on top of Vite `manualChunks`; entry JS dropped **`502.79 kB` → `130.43 kB` (`39.01 kB` gzip)**, `13.90s` build, **0 warnings**. |
 | **19** | Web Deployment Preparation | `[x]` | `web/vercel.json`, `render.yaml`, and `docs/DEPLOYMENT_GUIDE.md` ready. Public deployment held pending user approval. |
 | **20** | Android APK & AAB Generation | `[!]` | `mobile/eas.json` prepared (`preview` APK / `production` AAB). Actual build blocked until `eas login` / `eas init` or local Android SDK + keystore. |
 | **21** | Google Play Store Preparation | `[~]` | Draft checklist in `docs/MOBILE_BUILD_GUIDE.md`. Screenshots, support contact, and Data Safety review required before submission. |

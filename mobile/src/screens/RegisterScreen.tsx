@@ -283,8 +283,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   genderBtnActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
+    backgroundColor: '#087F8C',
+    borderColor: '#087F8C',
   },
   genderText: {
     fontSize: 11,
@@ -311,8 +311,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
+    backgroundColor: '#087F8C',
+    borderColor: '#087F8C',
   },
   checkmark: {
     color: '#ffffff',
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   submitBtn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingVertical: 14,
     borderRadius: 16,
     alignItems: 'center',
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 12,
-    color: '#0284c7',
+    color: '#087F8C',
     fontWeight: '800',
   },
 });

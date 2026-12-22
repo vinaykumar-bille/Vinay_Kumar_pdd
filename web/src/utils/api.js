@@ -64,6 +64,12 @@ export const api = {
     register: (userData) => apiRequest('post', '/auth/register', userData),
     logout: () => apiRequest('post', '/auth/logout'),
     me: () => apiRequest('get', '/auth/me'),
+    forgotPassword: (email) => apiRequest('post', '/auth/forgot-password', { email }),
+    resetPassword: (email, resetToken, newPassword) =>
+      apiRequest('post', '/auth/reset-password', { email, resetToken, newPassword }),
+    verifyEmail: (email, token) => apiRequest('post', '/auth/verify-email', { email, token }),
+    changePassword: (currentPassword, newPassword) =>
+      apiRequest('post', '/auth/change-password', { currentPassword, newPassword }),
   },
   doctors: {
     getAll: (params) =>
@@ -83,12 +89,15 @@ export const api = {
   },
   patients: {
     getAll: () => apiRequest('get', '/patients'),
+    getById: (id) => apiRequest('get', `/patients/${id}`),
+    update: (id, data) => apiRequest('put', `/patients/${id}`, data),
   },
   appointments: {
     getAll: (params) => apiRequest('get', '/appointments', null, params),
     getById: (id) => apiRequest('get', `/appointments/${id}`),
     create: (appData) => apiRequest('post', '/appointments', appData),
-    updateStatus: (id, status, notes) => apiRequest('put', `/appointments/${id}/status`, { status, notes }),
+    updateStatus: (id, status, doctorNotes) =>
+      apiRequest('patch', `/appointments/${id}/status`, { status, doctorNotes }),
     reschedule: (id, date, timeSlot, reason) =>
       apiRequest('patch', `/appointments/${id}/reschedule`, { date, timeSlot, reason }),
     cancel: (id, reason) => apiRequest('patch', `/appointments/${id}/cancel`, { reason }),
@@ -105,6 +114,7 @@ export const api = {
   },
   notifications: {
     getAll: (userId) => apiRequest('get', `/notifications/${userId}`),
+    markOneAsRead: (id) => apiRequest('patch', `/notifications/${id}/read`),
     markAsRead: (userId) => apiRequest('put', `/notifications/${userId}/read`),
   },
   receptionist: {
@@ -128,6 +138,19 @@ export const api = {
     getOverview: () => apiRequest('get', '/analytics/overview'),
     getAuditLogs: (limit = 50) => apiRequest('get', '/analytics/audit-logs', null, { limit }),
     exportAppointmentsUrl: `${API_BASE_URL}/analytics/export/appointments`,
+    downloadAppointmentsCsv: async () => {
+      const response = await axiosInstance.get('/analytics/export/appointments', {
+        responseType: 'blob',
+      });
+      const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', 'mediflow_appointments_export.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    },
   },
 };
 

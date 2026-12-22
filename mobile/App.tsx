@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, StatusBar, Modal } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  StatusBar,
+  Modal,
+  BackHandler,
+  Linking,
+  Alert
+} from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import mobileApi from './src/services/api';
 import { Header } from './src/components/Header';
@@ -15,6 +25,24 @@ import { RegisterScreen } from './src/screens/RegisterScreen';
 import { Doctor, Appointment } from './src/types';
 
 type Tab = 'home' | 'doctors' | 'appointments' | 'prescriptions' | 'ai' | 'profile';
+
+const NAV_ITEMS: Array<{ id: Tab; label: string; code: string }> = [
+  { id: 'home', label: 'Home', code: 'HM' },
+  { id: 'doctors', label: 'Doctors', code: 'DR' },
+  { id: 'appointments', label: 'Bookings', code: 'AP' },
+  { id: 'prescriptions', label: 'Meds', code: 'RX' },
+  { id: 'ai', label: 'AI Triage', code: 'AI' },
+  { id: 'profile', label: 'Profile', code: 'ME' },
+];
+
+const NavGlyph: React.FC<{ code: string; active: boolean }> = ({ code, active }) => {
+  const color = active ? '#087F8C' : '#64748B';
+  return (
+    <View style={[styles.glyphBox, active && styles.glyphBoxActive]}>
+      <Text style={[styles.glyphText, { color }]}>{code}</Text>
+    </View>
+  );
+};
 
 const MainNavigator: React.FC = () => {
   const { user } = useAuth();
@@ -46,6 +74,48 @@ const MainNavigator: React.FC = () => {
     };
   }, [user?.id, activeTab]);
 
+  // Android hardware back-button handling
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (activeVideoAppt) {
+        setActiveVideoAppt(null);
+        return true;
+      }
+      if (bookingDoctor) {
+        setBookingDoctor(null);
+        return true;
+      }
+      if (!user && authView === 'register') {
+        setAuthView('login');
+        return true;
+      }
+      if (user && activeTab !== 'home') {
+        setActiveTab('home');
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [activeVideoAppt, bookingDoctor, user, authView, activeTab]);
+
+  const handleOpenVideoMeeting = async () => {
+    const url = activeVideoAppt?.videoMeetingUrl || '';
+    if (!url || !/^https?:\/\//i.test(url)) {
+      Alert.alert('Meeting Link Unavailable', 'No external video consultation link is attached to this appointment yet.');
+      return;
+    }
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        Alert.alert('Cannot Open Link', 'No compatible browser or video app was found on this device.');
+      }
+    } catch {
+      Alert.alert('Connection Error', 'Unable to launch the external video consultation link.');
+    }
+  };
+
   if (!user) {
     if (authView === 'register') {
       return (
@@ -73,10 +143,9 @@ const MainNavigator: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* Branded Header */}
       <Header
         title="MediFlow AI"
         subtitle="Smart Healthcare & Appointments"
@@ -84,7 +153,6 @@ const MainNavigator: React.FC = () => {
         onNotificationPress={() => setActiveTab('appointments')}
       />
 
-      {/* Main Screen Canvas */}
       <View style={styles.screenArea}>
         {bookingDoctor ? (
           <BookingScreen
@@ -133,72 +201,78 @@ const MainNavigator: React.FC = () => {
         )}
       </View>
 
-      {/* Telehealth Video Room Modal */}
-      <Modal visible={!!activeVideoAppt} transparent animationType="slide">
+      {/* Telehealth Consultation Console Modal */}
+      <Modal
+        visible={!!activeVideoAppt}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActiveVideoAppt(null)}
+      >
         <View style={styles.videoModalBackdrop}>
           <View style={styles.videoModalCard}>
             <View style={styles.videoTopHeader}>
-              <View>
-                <Text style={styles.videoLiveBadge}>● ENCRYPTED WEBRTC ROOM</Text>
+              <View style={styles.videoHeaderTextWrap}>
+                <Text style={styles.videoLiveBadge}>AUTHORIZED TELEHEALTH SESSION</Text>
                 <Text style={styles.videoTitle}>{activeVideoAppt?.doctorName}</Text>
-                <Text style={styles.videoSub}>{activeVideoAppt?.department} Consultation</Text>
+                <Text style={styles.videoSub}>
+                  {activeVideoAppt?.department} • Ref: {activeVideoAppt?.appointmentNumber}
+                </Text>
               </View>
-              <TouchableOpacity onPress={() => setActiveVideoAppt(null)}>
-                <Text style={styles.videoClose}>✕</Text>
+              <TouchableOpacity
+                onPress={() => setActiveVideoAppt(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Close video consultation dialog"
+              >
+                <Text style={styles.videoClose}>Close</Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.videoPreviewArea}>
-              <View style={styles.videoDoctorFrame}>
-                <Text style={styles.videoFrameText}>Doctor Video Feed</Text>
-                <Text style={styles.videoFrameSub}>Connected • HD Audio/Video Active</Text>
-              </View>
-              <View style={styles.videoPatientSelfFrame}>
-                <Text style={styles.videoSelfText}>You (Live)</Text>
-              </View>
+              <Text style={styles.videoFrameText}>External Video Consultation Room</Text>
+              <Text style={styles.videoFrameSub}>
+                {activeVideoAppt?.videoMeetingUrl
+                  ? 'Tap below to launch your scheduled meeting link in your browser.'
+                  : 'No external video link has been assigned to this booking yet.'}
+              </Text>
             </View>
 
-            <View style={styles.videoControlsRow}>
-              <View style={styles.controlCircle}>
-                <Text style={styles.controlIcon}>🎤</Text>
-              </View>
-              <View style={styles.controlCircle}>
-                <Text style={styles.controlIcon}>📹</Text>
-              </View>
+            <View style={styles.videoActions}>
+              {activeVideoAppt?.videoMeetingUrl ? (
+                <TouchableOpacity
+                  style={styles.launchVideoBtn}
+                  onPress={handleOpenVideoMeeting}
+                >
+                  <Text style={styles.launchVideoBtnText}>Launch Video Meeting</Text>
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
-                style={styles.endCallCircle}
+                style={styles.endCallBtn}
                 onPress={() => setActiveVideoAppt(null)}
               >
-                <Text style={styles.endCallIcon}>📞</Text>
+                <Text style={styles.endCallBtnText}>Return to Bookings</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* Bottom Navigation Tabs */}
+      {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        {[
-          { id: 'home', label: 'Home', icon: '🏠' },
-          { id: 'doctors', label: 'Doctors', icon: '🔍' },
-          { id: 'appointments', label: 'Bookings', icon: '📅' },
-          { id: 'prescriptions', label: 'Meds', icon: '💊' },
-          { id: 'ai', label: 'AI Triage', icon: '🤖' },
-          { id: 'profile', label: 'Profile', icon: '👤' },
-        ].map((tab) => {
+        {NAV_ITEMS.map((tab) => {
           const isActive = activeTab === tab.id && !bookingDoctor;
           return (
             <TouchableOpacity
               key={tab.id}
               style={styles.navItem}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={tab.label}
               onPress={() => {
                 setBookingDoctor(null);
-                setActiveTab(tab.id as Tab);
+                setActiveTab(tab.id);
               }}
             >
-              <Text style={[styles.navIcon, isActive && styles.navIconActive]}>
-                {tab.icon}
-              </Text>
+              <NavGlyph code={tab.code} active={isActive} />
               <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>
                 {tab.label}
               </Text>
@@ -206,7 +280,7 @@ const MainNavigator: React.FC = () => {
           );
         })}
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -221,55 +295,68 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#15324F',
   },
   screenArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F5F7F9',
   },
   bottomNav: {
     flexDirection: 'row',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#E2E8F0',
     paddingVertical: 8,
-    paddingBottom: 16,
-    paddingHorizontal: 6,
+    paddingBottom: 14,
+    paddingHorizontal: 4,
   },
   navItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
   },
-  navIcon: {
-    fontSize: 18,
-    marginBottom: 2,
-    opacity: 0.6,
+  glyphBox: {
+    minWidth: 28,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
-  navIconActive: {
-    opacity: 1,
+  glyphBoxActive: {
+    borderColor: '#087F8C',
+    backgroundColor: 'rgba(8, 127, 140, 0.12)',
+  },
+  glyphText: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
   navLabel: {
     fontSize: 9,
-    fontWeight: '700',
-    color: '#64748b',
+    fontWeight: '600',
+    color: '#64748B',
   },
   navLabelActive: {
-    color: '#0284c7',
-    fontWeight: '900',
+    color: '#15324F',
+    fontWeight: '800',
   },
   videoModalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
     justifyContent: 'center',
     padding: 16,
   },
   videoModalCard: {
-    backgroundColor: '#0f172a',
-    borderRadius: 24,
+    backgroundColor: '#15324F',
+    borderRadius: 12,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   videoTopHeader: {
     flexDirection: 'row',
@@ -277,95 +364,83 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 16,
   },
+  videoHeaderTextWrap: {
+    flex: 1,
+    paddingRight: 12,
+  },
   videoLiveBadge: {
-    color: '#10b981',
+    color: '#5EEAD4',
     fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   videoTitle: {
-    color: '#ffffff',
-    fontSize: 16,
+    color: '#FFFFFF',
+    fontSize: 17,
     fontWeight: '800',
-    marginTop: 2,
-  },
-  videoSub: {
-    color: '#94a3b8',
-    fontSize: 11,
-  },
-  videoClose: {
-    color: '#94a3b8',
-    fontSize: 20,
-    padding: 4,
-  },
-  videoPreviewArea: {
-    height: 260,
-    backgroundColor: '#1e293b',
-    borderRadius: 16,
-    overflow: 'hidden',
-    position: 'relative',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  videoDoctorFrame: {
-    alignItems: 'center',
-  },
-  videoFrameText: {
-    color: '#f8fafc',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  videoFrameSub: {
-    color: '#10b981',
-    fontSize: 11,
     marginTop: 4,
   },
-  videoPatientSelfFrame: {
-    position: 'absolute',
-    bottom: 12,
-    right: 12,
-    width: 90,
-    height: 110,
-    backgroundColor: '#334155',
-    borderRadius: 12,
+  videoSub: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  videoClose: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  videoPreviewArea: {
+    paddingVertical: 28,
+    paddingHorizontal: 16,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#64748b',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
   },
-  videoSelfText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: 'bold',
+  videoFrameText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
   },
-  videoControlsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 16,
-    marginTop: 20,
+  videoFrameSub: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 12,
+    marginTop: 8,
+    textAlign: 'center',
+    lineHeight: 18,
   },
-  controlCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#334155',
+  videoActions: {
+    gap: 10,
+    marginTop: 18,
+  },
+  launchVideoBtn: {
+    backgroundColor: '#087F8C',
+    paddingVertical: 12,
+    borderRadius: 8,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  controlIcon: {
-    fontSize: 18,
+  launchVideoBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
-  endCallCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#dc2626',
+  endCallBtn: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingVertical: 11,
+    borderRadius: 8,
     alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
-  endCallIcon: {
-    fontSize: 18,
+  endCallBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

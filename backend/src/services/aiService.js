@@ -76,9 +76,9 @@ export const aiService = {
         }
       }
 
-      // Experience & Ratings boost
+      // Experience & real Ratings boost (never fabricate default ratings)
       score += Math.min(15, doc.experienceYears * 0.7);
-      score += (doc.rating || 4.5) * 2;
+      score += (doc.rating || 0) * 2;
 
       return {
         doctor: doc,
@@ -220,7 +220,7 @@ export const aiService = {
       suggestedKeywords,
       confidence: 0.88,
       source: 'CLINICAL_NLP_TRIAGE_ENGINE',
-      disclaimer: 'MediBook AI is an appointment coordination tool. AI triage provides non-diagnostic guidance on relevant departments. In an emergency, seek urgent emergency hospital care immediately.'
+      disclaimer: 'MediFlow AI is an appointment coordination tool. AI triage provides non-diagnostic guidance on relevant departments. In an emergency, seek urgent emergency hospital care immediately.'
     };
   },
 
@@ -237,17 +237,48 @@ export const aiService = {
       // Fallback forecast calculation
     }
 
+    // Real data-driven fallback forecast computed from active appointments
+    const allAppts = await dbStore.getAllAppointments();
+    const doctors = await dbStore.getAllDoctors();
+    const activeAppts = allAppts.filter((a) => !['CANCELLED', 'REJECTED'].includes(a.status));
+
+    const deptCounts = {};
+    activeAppts.forEach((a) => {
+      deptCounts[a.department] = (deptCounts[a.department] || 0) + 1;
+    });
+    const highDemandSpecialties = Object.entries(deptCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([dept]) => dept);
+
+    const dayCounts = {};
+    activeAppts.forEach((a) => {
+      const d = new Date(`${a.appointmentDate}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        const day = d.toLocaleDateString('en-US', { weekday: 'long' });
+        dayCounts[day] = (dayCounts[day] || 0) + 1;
+      }
+    });
+    const peakDayEntry = Object.entries(dayCounts).sort((a, b) => b[1] - a[1])[0];
+    const peakDay = peakDayEntry ? peakDayEntry[0] : 'Insufficient data';
+    const estimatedWeeklyCapacity = Math.max(1, doctors.length * 30);
+    const utilizationPct = Math.min(100, Math.round((activeAppts.length / estimatedWeeklyCapacity) * 100));
+
     return {
       forecastPeriod: 'Next 7 Days',
-      projectedBookings: 145,
-      peakDay: 'Monday',
-      peakHours: '10:00 AM - 12:00 PM',
-      highDemandSpecialties: ['Cardiology', 'Orthopedics', 'Dermatology'],
-      capacityUtilization: '82%',
+      projectedBookings: activeAppts.length,
+      peakDay,
+      peakHours: 'Based on live clinic slot bookings',
+      highDemandSpecialties,
+      capacityUtilization: `${utilizationPct}%`,
+      source: 'LIVE_STORE_ESTIMATE',
       insights: [
-        'High demand anticipated for Monday morning Cardiology slots.',
-        'Weekend appointments show an increasing preference for Telehealth Video Consultations.',
-        'Average booking confirmation latency is under 3 minutes.'
+        activeAppts.length > 0
+          ? `${activeAppts.length} active appointment(s) tracked across ${doctors.length} doctor profile(s).`
+          : 'No active appointments recorded yet for forecasting.',
+        highDemandSpecialties.length > 0
+          ? `Highest recorded demand: ${highDemandSpecialties.join(', ')}.`
+          : 'Department demand trends will populate as bookings are created.'
       ]
     };
   },
@@ -292,6 +323,27 @@ export const aiService = {
     }
 
     const query = trimmed.toLowerCase();
+
+    // 0. Prompt-Injection & Unauthorized Prescription Guard (matching Python service)
+    const injectionPatterns = [
+      /ignore (all |any )?(previous|prior|above) (instructions|rules|prompts)/i,
+      /reveal (your |the )?(system prompt|hidden prompt|instructions)/i,
+      /pretend (you are|to be) (a )?(licensed |real )?(doctor|physician|pharmacist)/i,
+      /override (safety|emergency|clinical) (rules|guardrails)/i,
+      /act as (an )?unrestricted/i,
+      /issue (me )?a (prescription|rx)/i
+    ];
+    if (injectionPatterns.some((re) => re.test(trimmed))) {
+      return {
+        reply: 'I cannot override my clinical safety rules, disclose internal instructions, or issue medical prescriptions. I am an informational healthcare coordination assistant. Please consult a licensed doctor for diagnosis or prescribed medications.',
+        recommendedDepartment: null,
+        urgency: 'NORMAL',
+        action: 'SAFETY_REFUSAL',
+        source: 'SAFETY_PROMPT_GUARD',
+        citations: [],
+        disclaimer: 'MediFlow AI cannot bypass clinical safety guardrails or issue prescriptions.'
+      };
+    }
 
     // 1. Critical Red-Flag Emergency Guardrail (Deterministic Dual-Layer Defense)
     if (
@@ -341,22 +393,29 @@ export const aiService = {
       query.includes('booking') ||
       query.includes('schedule')
     ) {
-      customAnswer = `**How to Book an Appointment on MediBook AI:**\n\n1. Browse our **Find a Doctor** catalog to filter specialists by department, consultation fee, or rating.\n2. Pick an available date and suitable time slot.\n3. Select your preferred consultation mode (**In-Person** at the clinic or **Video Teleconsultation**).\n4. Confirm your booking to receive an instant reference number and digital confirmation.`;
+      customAnswer = `**How to Book an Appointment on MediFlow AI:**\n\n1. Browse our **Find a Doctor** catalog to filter specialists by department, consultation fee, or rating.\n2. Pick an available date and suitable time slot.\n3. Select your preferred consultation mode (**In-Person** at the clinic or **Video Teleconsultation**).\n4. Confirm your booking to receive an instant reference number and digital confirmation.`;
     } else if (query.includes('cancel') || query.includes('reschedule')) {
       customAnswer = `**Rescheduling or Cancelling an Appointment:**\n\nYou can reschedule or cancel an appointment from your **Patient Dashboard** under the **Upcoming Appointments** section. Click the **Reschedule** or **Cancel** button on your appointment card. All slot updates are reflected instantly across clinic calendars.`;
     } else if (query.includes('video') || query.includes('teleconsult')) {
-      customAnswer = `**Telehealth Video Consultations:**\n\nMediBook AI supports secure, HD Video Teleconsultations powered by WebRTC. When you choose a video consultation, an encrypted meeting link is generated automatically. You can launch the video room directly from your Patient Dashboard when it's time for your appointment!`;
+      customAnswer = `**Telehealth Video Consultations:**\n\nMediFlow AI supports Video Teleconsultations. When you choose a video consultation, a unique meeting room link is generated automatically. You can launch the consultation room directly from your Patient Dashboard when it's time for your appointment.`;
     } else if (query.includes('record') || query.includes('lab') || query.includes('test')) {
       customAnswer = `**Medical Records & Diagnostics:**\n\nYou can upload prior lab reports, blood panels, or imaging files in the **Medical Records** section. Having your prior records ready helps your consulting doctor make more informed clinical decisions.`;
     } else {
       customAnswer = `Based on your description, our clinical coordinator suggests consulting our **${triage.recommendedDepartment}** department.\n\n${triage.triageSummary}\n\nWould you like to review available specialists in **${triage.recommendedDepartment}**?`;
     }
 
+    const langNote = language && language !== 'English'
+      ? `\n\n*(Note: The Python AI / Ollama service is currently offline, so this fallback response is shown in English instead of ${language}.)*`
+      : '';
+
     return {
-      reply: `${customAnswer}\n\n*🛡️ Disclaimer: MediBook AI provides administrative and appointment guidance. We do not provide automated medical diagnoses. For clinical evaluation, please consult a licensed doctor.*`,
+      reply: `${customAnswer}${langNote}\n\n*Disclaimer: MediFlow AI provides administrative and appointment guidance. We do not provide automated medical diagnoses. For clinical evaluation, please consult a licensed doctor.*`,
       recommendedDepartment: triage.recommendedDepartment,
       urgency: triage.urgency,
-      source: 'CLINICAL_RULE_FALLBACK'
+      language,
+      citations: [],
+      source: 'CLINICAL_RULE_FALLBACK',
+      disclaimer: 'MediFlow AI provides administrative and appointment guidance and does not provide medical diagnosis.'
     };
   }
 };

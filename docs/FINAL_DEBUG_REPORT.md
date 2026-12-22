@@ -1,73 +1,54 @@
 # MediFlow AI — Final Runtime Debugging & Audit Report
 
-- **Date:** `2026-12-21`
+- **Date:** `2026-12-22`
 - **Repository:** `https://github.com/vinaykumar-bille/Vinay_Kumar_pdd.git`
-- **Branch:** `development/phase-2` (`main` untouched at `eb3703c`)
-- **Starting Commit:** `153aeea`
+- **Branch:** `development/phase-2` (preserving `main`)
+- **Starting Commit:** `4823afd`
 
 ---
 
-## 1. Errors Discovered & Root Causes
+## 1. Errors, Bugs & Security Issues Discovered and Fixed
 
 | Area | Issue Discovered | Root Cause | Resolution |
 |---|---|---|---|
-| **Web Registration** | `web/src/pages/Register.jsx` pre-filled `password`/`confirmPassword` with `'Password@123'`, hardcoded `dateOfBirth: '1998-05-14'`, `gender: 'Male'`, `city: 'Chennai'`, and pre-checked `termsConsent: true`. | Legacy demo defaults left in registration form. | Cleared all fields to `''` and changed `termsConsent` default to `false` (explicit opt-in). |
-| **Deployment Blueprint** | `render.yaml` configured AI service health check as `/health`. | FastAPI exposes `/api/ai/health`, not `/health`. | Updated `healthCheckPath` to `/api/ai/health`. |
-| **Dependency Vulnerabilities** | `backend/`: `10` (`3` critical, `5` high, `2` moderate); `web/`: `14` (`1` critical, `8` high, `5` moderate); `mobile/`: `4` (`0` critical, `1` high, `3` moderate). | Outdated non-breaking minor/patch transitive packages (`follow-redirects`, `body-parser`, `ws`, `engine.io`, `browserslist`, `postcss`, etc.). | Ran safe `npm audit fix` (no `--force`) across all 3 workspaces: **`backend/` → `4` (`0` high)**, **`web/` → `4` (`1` critical, `1` high)**, **`mobile/` → `3` (`0` critical, `0` high)**. |
-| **Outdated Documentation** | 5 doc files still referenced Expo SDK `51`, React Native `0.74.5`, or `52` mobile vulnerabilities. | Docs not updated after SDK 58 migration. | Updated `ARCHITECTURE.md`, `MOBILE_BUILD_GUIDE.md`, `RELEASE_CHECKLIST.md`, `SECURITY_AUDIT.md`, `TEST_REPORT.md`. |
-| **Mobile Runtime Warning** | Metro log shows `WARN SafeAreaView has been deprecated... Please use 'react-native-safe-area-context' instead.` | React Native `0.88` deprecation notice (non-fatal; app bundles in `60ms`). | Logged as remaining warning; not forced to avoid adding extra native modules mid-testing. |
-| **AI Chat Cold Latency** | Live `/api/ai/chat` probe returned `source: "CLINICAL_RULE_FALLBACK"` despite Ollama reporting `CONNECTED`. | CPU cold-loading of `llama3.2:3b` (`2.0 GB`) on 8 GB RAM exceeded request timeout. | Safe graceful fallback confirmed; no crash or fabricated LLM attribution. |
+| **Database Safety (`backend/src/config/db.js`)** | Production mode only logged an error if `MONGODB_URI` was missing instead of aborting. | Silent fallback risk to in-memory store. | Throws fatal error in `NODE_ENV=production` when `MONGODB_URI` is empty (verified via test probe). |
+| **Auth Token Comparison (`backend/src/routes/authRoutes.js`)** | Verification and password reset token hashes compared with `===`. | Non-constant-time comparison. | Replaced with `crypto.timingSafeEqual` helper (`safeCompareHex`). |
+| **Appointment RBAC (`backend/src/routes/appointmentRoutes.js`)** | Any `DOCTOR` could update status, reschedule, cancel, or inspect history of another doctor's appointment. | Missing doctor ownership checks. | Added `appt.doctorId` ownership checks, `YYYY-MM-DD` validation on reschedule, and Socket.IO event broadcasts (`appointment:created`, `appointment:updated`). |
+| **Patient Mass Assignment (`backend/src/routes/patientRoutes.js`)** | `PUT /api/patients/:id` passed raw `req.body` to store update. | Allowed overwriting non-profile fields. | Enforced explicit allowlist of mutable patient profile fields and stripped token hashes from response. |
+| **Prescription Ownership (`backend/src/routes/prescriptionRoutes.js`)** | Doctors could issue prescriptions tied to another doctor's `appointmentId`; department defaulted to `'General'`. | Missing appointment ownership check and doctor lookup. | Verified assigned doctor, resolved real `department`, and sanitized `medications` entries. |
+| **Record Audit & Public URLs (`backend/src/routes/recordRoutes.js`, `store.js`)** | Uploads/deletions were unaudited, and empty `fileUrl` defaulted to a public dummy W3C PDF URL. | Legacy demo fallback. | Removed public dummy PDF fallback (`fileUrl: ''`) and added audit log entries for record upload/delete. |
+| **Fake Data & Timezone Bug (`backend/src/models/store.js`)** | `createDoctor()` hardcoded `rating: 4.8` and `verificationStatus: 'VERIFIED'`; `getAnalyticsOverview()` returned hardcoded `14 Oct–20 Oct` trends; `getDoctorSlotsForDate()` parsed UTC midnight; telehealth URLs were predictable `medibook-ai-consult-*`. | Legacy prototype defaults. | Defaulted new doctors to `rating: 0` / `PENDING`, computed live 7-day trends from `appointments`, parsed local midnight (`T00:00:00`), used CSPRNG telehealth room tokens, updated `MediBook AI` → `MediFlow AI`. |
+| **AI Service Parity & CORS (`aiService.js`, `aiRoutes.js`, `ai-service/app/main.py`)** | Node fallback lacked prompt-injection guard, returned hardcoded forecast numbers (`145` / `82%`), and used `rating || 4.5`; FastAPI had `allow_origins=["*"]` with `allow_credentials=True`. | Drift between Node fallback and Python service. | Added prompt-injection refusal guard, live-store forecast estimate, removed fake rating default, updated branding to `MediFlow AI`, and restricted FastAPI CORS via `AI_ALLOWED_ORIGINS`. |
+| **Broken Web API Method (`web/src/utils/api.js`)** | `appointments.updateStatus` called `PUT` with `{ notes }` while backend expects `PATCH` with `{ doctorNotes }`. | Frontend/backend contract mismatch. | Fixed to `PATCH /appointments/${id}/status` with `{ status, doctorNotes }`; added `downloadAppointmentsCsv()` (Bearer auth blob), `auth.forgotPassword`/`resetPassword`/`verifyEmail`/`changePassword`, `patients.getById`/`update`, and `notifications.markOneAsRead`. |
+| **Broken Admin CSV Export (`web/src/pages/AdminDashboard.jsx`)** | Plain `<a href=...>` download omitted JWT `Authorization` header (returned `401`), plus **146** JSX `class=` attributes triggered React console warnings. | Missing authenticated blob download and HTML-style JSX. | Replaced with authenticated button calling `downloadAppointmentsCsv()` and converted all `146` `class=` attributes to `className=`. |
+| **Web Auth & Routing (`AuthContext.jsx`, `App.jsx`, `ErrorBoundary.jsx`, `NotFound.jsx`)** | Restored JWTs were never checked with `/auth/me`; invalid URLs silently redirected to `/`; no React ErrorBoundary; eager imports produced a `502.79 kB` main bundle warning. | Missing resilience and code splitting. | Added `/auth/me` session verification, `ErrorBoundary`, proper `404` page, and `React.lazy` + `Suspense` route splitting (**entry bundle dropped 74%: `502.79 kB` → `130.43 kB`, 0 warnings**). |
+| **Web Register, Sidebar, Doctor, Telehealth & Footer** | `Register.jsx` advertised min 6 chars (backend requires 8), had non-clickable legal spans, and offered a misleading Doctor self-signup; `TelehealthVideoRoom.jsx` claimed live HD video without an active stream and lacked error states; `DoctorDashboard.jsx` fell back to fake `12 Years` / `₹500`; `Footer.jsx` had placeholder phone `+91 44 2626 5500` and `"Production Ready"` label. | Legacy UI drift. | Aligned registration to Patient self-signup with real legal `<Link>`s and 8-char validation; updated `Sidebar` to Navy/Teal; replaced fake fallbacks & labels with truthful states and real external meeting links. |
+| **Mobile App (`mobile/App.tsx`, `Header.tsx`, `AuthContext.tsx`, `api.ts`, `types/index.ts`, screens)** | Deprecated RN `SafeAreaView`, emoji tab/header icons, sky-blue `#0284c7` palette, no Android `BackHandler`, stale restored JWTs never verified with `/auth/me`, missing `videoMeetingUrl` on `Appointment` type, placeholder video modal claiming live stream. | Legacy mobile UI and missing lifecycle checks. | Removed deprecated `SafeAreaView` & emojis, unified Navy (`#15324F`) + Teal (`#087F8C`) palette across all screens, added Android `BackHandler`, added `/auth/me` check & `Linking.openURL` for external video rooms, fixed `Appointment` type and RN 0.88 `StatusBar` prop. |
 
 ---
 
-## 2. Modified Files
-
-- [web/src/pages/Register.jsx](file:///c:/Users/Admin/Downloads/VINAY APP/web/src/pages/Register.jsx)
-- [render.yaml](file:///c:/Users/Admin/Downloads/VINAY APP/render.yaml)
-- `backend/package-lock.json`, `web/package-lock.json`, `mobile/package-lock.json`
-- [docs/ARCHITECTURE.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/ARCHITECTURE.md), [docs/MOBILE_BUILD_GUIDE.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/MOBILE_BUILD_GUIDE.md), [docs/RELEASE_CHECKLIST.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/RELEASE_CHECKLIST.md), [docs/SECURITY_AUDIT.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/SECURITY_AUDIT.md), [docs/TEST_REPORT.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/TEST_REPORT.md)
-- [docs/FINAL_DEBUG_REPORT.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/FINAL_DEBUG_REPORT.md), [docs/CHANGELOG.md](file:///c:/Users/Admin/Downloads/VINAY APP/docs/CHANGELOG.md)
-
----
-
-## 3. Actual Verification & Test Results
+## 2. Actual Verification & Test Results
 
 | Check | Result |
 |---|---|
-| Backend Unit Tests (`api.test.js`) | **24 Passed, 0 Failed** (exit `0`) |
-| Backend HTTP Security & Integration (`security.integration.test.js`) | **16 Passed, 0 Failed** (exit `0`) |
-| Python AI, Ollama & RAG (`test_ai.py`, mocked Ollama) | **17 Passed, 0 Failed** (exit `0`) |
-| Web Production Build (`npm run build:web`) | **Built in `23.56s`, 0 errors, 0 warnings** (`browserslist` & chunk warnings both cleared) |
-| Mobile TypeScript (`npx tsc --noEmit`) | **Passed** (exit `0`) |
-| `npm ci --dry-run` (`backend/`, `web/`, `mobile/`) | **All 3 passed** (exit `0`) |
-| `npx expo install --check` | **Passed** — `Dependencies are up to date` |
-| `npx expo-doctor` (first run) | **20/20 passed, 0 issues detected** |
-| `npx expo-doctor` (post-audit re-run) | **18/20 passed** — 2 network checks hit transient `ECONNRESET` contacting Expo API on tethered link |
-| Live LAN Backend Probe (`http://10.169.214.2:5000/api`) | `HEALTHY`, `register` (`role: PATIENT`, JWT issued), `/auth/me` OK, `8` doctors, `0` unread notifications for new user, `logout` OK |
-| Live Ollama Probe (`/api/ai/ollama/status`) | **`CONNECTED`**, model `llama3.2:3b` available |
-| Live AI Chat Probe (`/api/ai/chat`) | Returned safe, explicitly labeled `CLINICAL_RULE_FALLBACK` on CPU cold timeout (zero crash) |
-| Stray `console.log(` in `web/src/` & `mobile/src/` | **0 matches** |
-
-**Total Automated Tests:** **57 Passed, 0 Failed**
+| Backend Unit Tests (`backend/tests/api.test.js`) | **24 Passed, 0 Failed** (exit `0`) |
+| Backend HTTP Security & Integration (`backend/tests/security.integration.test.js`) | **20 Passed, 0 Failed** (exit `0`, includes 4 new security/integrity tests) |
+| Python AI, Ollama & RAG (`ai-service/test_ai.py`, mocked Ollama) | **17 Passed, 0 Failed** (exit `0`) |
+| **Total Automated Tests** | **61 Passed, 0 Failed** |
+| Production DB Fail-Fast Probe (`NODE_ENV=production`, empty `MONGODB_URI`) | **PASS** — throws fatal error instead of silent in-memory fallback |
+| Web Production Build (`npm run build:web`) | **Built in `13.90s`, 0 errors, 0 warnings** (`index-*.js`: `130.43 kB` / `39.01 kB` gzip) |
+| Mobile TypeScript (`cd mobile && npx tsc --noEmit`) | **Passed, 0 errors** (exit `0`) |
+| `AdminDashboard.jsx` JSX `class=` check | **`0` remaining** (down from `146`) |
+| Live Ollama Daemon Check (`localhost:11434`) | **Offline during this run** (expected; graceful fallback verified) |
 
 ---
 
-## 4. Remaining Warnings & Vulnerability Summary
+## 3. Remaining External Blockers (Require User Credentials / Approval)
 
-- **`backend/` (`4` remaining, require breaking major `npm audit fix --force`):** `mongoose`/`mongodb` (`2` critical, fixed in breaking `mongoose@9`), `express`/`qs` (`2` moderate).
-- **`web/` (`4` remaining, require breaking majors):** `vite`/`esbuild` (`1` critical / `1` moderate, fixed in breaking `vite@8`), `react-router`/`react-router-dom` (`1` high / `1` moderate, fixed in breaking `react-router-dom@7`).
-- **`mobile/` (`3` remaining, `0` critical, `0` high):** `minimatch` / `@expo/fingerprint` / `expo` (`3` moderate, upstream in Expo SDK 58).
-- **Mobile runtime notice:** `SafeAreaView` deprecation warning (safe to ignore for now; migrate to `react-native-safe-area-context` in a dedicated UI polish PR).
-- **Expo offline manifest warning:** `Offline and no cached development certificate found` (expected in anonymous `--offline` mode without EAS login).
-
----
-
-## 5. Readiness & Remaining Deployment Blockers
-
-- **Local Laptop + Android Testing:** **Ready** — Backend (`:5000`), Web (`:3000`), AI (`:8000`), Ollama (`:11434`), and Expo SDK 58 (`exp://10.169.214.2:8081`) are running live.
-- **Public Production Deployment:** **Blocked** pending:
-  1. Live `MONGODB_URI` (currently `IN_MEMORY_DEV_ONLY`, `connected: false`, `persistent: false`).
-  2. Breaking major upgrades (`mongoose@9`, `vite@8`, `react-router-dom@7`) evaluated in a dedicated branch.
-  3. Outbound SMTP credentials for email verification / password reset delivery.
-  4. `eas login` / `eas init` or local Android SDK + keystore to generate real `.apk`/`.aab` files.
-  5. Clinical & legal review and explicit user approval before merging to `main` or deploying publicly.
+1. **Live MongoDB Atlas (`MONGODB_URI`)** — currently running in `IN_MEMORY_DEV_ONLY` mode in dev; production now refuses to start without it.
+2. **Outbound SMTP Credentials (`SMTP_HOST`, etc.)** — needed to deliver email verification and password reset tokens.
+3. **Private Encrypted Object Storage (S3 / R2 / GCS)** — required for real uploaded medical record binaries.
+4. **Live Ollama Inference Verification** — start `ollama serve` with `llama3.2:3b` to test real (non-mocked) LLM latency and multilingual output.
+5. **Android Standalone APK / AAB** — `mobile/eas.json` is ready (`preview` APK / `production` AAB), but `eas login` / `eas init` (or local Android SDK + signing keystore) is required to build real binaries.
+6. **Legal & Clinical Review** — Privacy Policy, Terms, and AI Safety disclosures require professional review prior to public launch.
+7. **Public Deployment & Merging to `main`** — held pending explicit user approval.

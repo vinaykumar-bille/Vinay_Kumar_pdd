@@ -23,7 +23,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Restore encrypted session from device SecureStore on startup
+  // Restore encrypted session from device SecureStore and validate with backend
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -35,6 +35,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setAuthToken(stored.token);
           setToken(stored.token);
           setUser(parsedUser);
+          try {
+            const freshUser = await mobileApi.auth.me();
+            if (mounted && freshUser?.id) {
+              setUser(freshUser);
+              await saveSession(stored.token, JSON.stringify(freshUser));
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message.toLowerCase() : '';
+            if (mounted && (msg.includes('expired') || msg.includes('invalid') || msg.includes('no longer exists'))) {
+              setUser(null);
+              setToken(null);
+              setAuthToken(null);
+              await clearSession();
+            }
+          }
         } catch {
           await clearSession();
         }

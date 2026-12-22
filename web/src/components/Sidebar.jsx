@@ -58,10 +58,10 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
   };
 
   const getRoleHeader = () => {
-    if (role === 'PATIENT') return { title: "Patient Area", subtitle: user?.email, color: "from-blue-600 to-indigo-600" };
-    if (role === 'DOCTOR') return { title: "Doctor Clinical Portal", subtitle: "Practitioner Access", color: "from-teal-600 to-blue-600" };
-    if (role === 'ADMIN') return { title: "Platform Administration", subtitle: "Super Admin", color: "from-slate-800 to-slate-950" };
-    return { title: "MediBook AI", subtitle: "", color: "from-blue-600 to-teal-600" };
+    if (role === 'PATIENT') return { title: "Patient Portal", subtitle: user?.email, color: "bg-[#15324F]" };
+    if (role === 'DOCTOR') return { title: "Doctor Clinical Portal", subtitle: "Practitioner Access", color: "bg-[#087F8C]" };
+    if (role === 'ADMIN') return { title: "Platform Administration", subtitle: "System Admin", color: "bg-[#15324F]" };
+    return { title: "MediFlow AI", subtitle: "", color: "bg-[#15324F]" };
   };
 
   const tabs = getTabs();
@@ -70,9 +70,9 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200/80 flex flex-col min-h-screen shadow-xs">
       {/* Sidebar Header Account Visualizer */}
-      <div className={`p-6 bg-gradient-to-br ${header.color} text-white`}>
+      <div className={`p-6 ${header.color} text-white`}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-md border border-white/10 font-bold text-lg shadow-sm">
+          <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center border border-white/20 font-bold text-lg">
             {user?.name?.charAt(0).toUpperCase()}
           </div>
           <div className="overflow-hidden">
@@ -91,13 +91,13 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-xs transition ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-semibold text-xs transition ${
                 isSelected
-                  ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 pl-3 font-bold'
-                  : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                  ? 'bg-[#087F8C]/10 text-[#15324F] border-l-4 border-[#087F8C] pl-3 font-bold'
+                  : 'text-slate-600 hover:text-[#15324F] hover:bg-slate-50'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`} />
+              <Icon className={`w-4 h-4 ${isSelected ? 'text-[#087F8C]' : 'text-slate-400'}`} />
               <span className="truncate">{tab.name}</span>
             </button>
           );

@@ -5,6 +5,7 @@ and Ollama Local LLM Healthcare Conversational Assistance with Multilingual Adap
 """
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+import os
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
@@ -20,13 +21,19 @@ app = FastAPI(
     version="1.2.0"
 )
 
-# CORS configuration
+# CORS configuration (explicit origins via AI_ALLOWED_ORIGINS; avoid wildcard + credentials)
+_raw_origins = os.environ.get(
+    "AI_ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:5000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5000"
+)
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials="*" not in _allowed_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Pydantic Schemas

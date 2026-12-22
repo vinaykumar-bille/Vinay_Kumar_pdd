@@ -60,7 +60,7 @@ export const Footer = () => {
                 <ShieldAlert className="w-4 h-4 text-red-400" />
                 Emergency Hotline
               </div>
-              <div className="text-sm font-extrabold text-white mt-1">Dial 108 / 112 or +91 44 2626 5500</div>
+              <div className="text-sm font-extrabold text-white mt-1">Dial 108 / 112 (India) or 911 (US)</div>
               <p className="text-[10px] text-red-400 mt-1">For acute chest pain, trauma, or breathing distress.</p>
             </div>
             <div className="flex items-start gap-2 text-slate-400">
@@ -87,7 +87,7 @@ export const Footer = () => {
               <Link to="/privacy-policy" className="hover:text-teal-400 transition">Privacy Policy</Link>
               <Link to="/terms-and-conditions" className="hover:text-teal-400 transition">Terms and Conditions</Link>
               <span>Security Audits</span>
-              <span className="text-teal-400 font-semibold">Production Ready</span>
+              <span className="text-teal-400 font-semibold">Clinical Coordination Platform</span>
             </div>
           </div>
         </div>

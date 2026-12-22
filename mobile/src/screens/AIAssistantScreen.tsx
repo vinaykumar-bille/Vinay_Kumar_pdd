@@ -138,7 +138,7 @@ export const AIAssistantScreen: React.FC<AIAssistantScreenProps> = ({ onSelectDe
 
         {loading ? (
           <View style={styles.loadingBubble}>
-            <ActivityIndicator color="#0284c7" size="small" />
+            <ActivityIndicator color="#087F8C" size="small" />
             <Text style={styles.loadingText}>Analyzing symptoms with clinical AI model...</Text>
           </View>
         ) : null}
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     maxWidth: '85%',
   },
   userBubble: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   bookDeptBtn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     marginTop: 10,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     alignItems: 'center',
     justifyContent: 'center',
   },

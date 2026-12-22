@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabActive: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
   },
   tabText: {
     fontSize: 11,
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   modeDetail: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284c7',
+    color: '#087F8C',
     marginLeft: 'auto',
   },
   symptomsText: {
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rescheduleBtnText: {
-    color: '#0284c7',
+    color: '#087F8C',
     fontSize: 10,
     fontWeight: '800',
   },
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 16,
     borderRadius: 10,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
   },
   modalSubmitBtnText: {
     fontSize: 11,

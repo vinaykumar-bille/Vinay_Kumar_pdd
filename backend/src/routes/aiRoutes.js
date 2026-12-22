@@ -133,7 +133,7 @@ router.get('/ollama/status', async (req, res) => {
 router.get('/health', (req, res) => {
   res.json({
     status: 'HEALTHY',
-    service: 'MediBook AI Healthcare Assistant Engine',
+    service: 'MediFlow AI Healthcare Assistant Engine',
     timestamp: new Date().toISOString()
     });
 });

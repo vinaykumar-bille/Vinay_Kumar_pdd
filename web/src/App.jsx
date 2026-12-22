@@ -1,25 +1,40 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 
-// Import Pages
+// Eagerly loaded entry pages
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import PatientDashboard from './pages/PatientDashboard';
-import DoctorDashboard from './pages/DoctorDashboard';
-import ReceptionistDashboard from './pages/ReceptionistDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import TelehealthVideoRoom from './pages/TelehealthVideoRoom';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import TermsAndConditions from './pages/TermsAndConditions';
+import NotFound from './pages/NotFound';
+
+// Lazy-loaded portals and legal pages for faster initial bundle load
+const PatientDashboard = lazy(() => import('./pages/PatientDashboard'));
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard'));
+const ReceptionistDashboard = lazy(() => import('./pages/ReceptionistDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const TelehealthVideoRoom = lazy(() => import('./pages/TelehealthVideoRoom'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
+
+const RouteLoader = () => (
+  <div className="min-h-screen bg-[#F5F7F9] flex items-center justify-center">
+    <div className="text-center space-y-2">
+      <div className="w-8 h-8 border-2 border-[#087F8C] border-t-transparent rounded-full animate-spin mx-auto" />
+      <p className="text-xs font-medium text-slate-600">Loading MediFlow AI...</p>
+    </div>
+  </div>
+);
 
 export const App = () => {
   return (
-    <AuthProvider>
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
-        <Routes>
+    <ErrorBoundary>
+      <AuthProvider>
+        <div className="min-h-screen bg-[#F5F7F9] flex flex-col justify-between">
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
@@ -71,11 +86,13 @@ export const App = () => {
             } 
           />
 
-          {/* Wildcard Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Wildcard Fallback — 404 Not Found */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
+          </Suspense>
       </div>
     </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import {
   initialUsers,
   initialDoctors,
@@ -193,10 +194,10 @@ class DataStore {
       languages: docData.languages || ['English'],
       consultationFee: Number(docData.consultationFee) || 500,
       clinicId: docData.clinicId || 'clinic_1',
-      clinicName: docData.clinicName || 'MediBook AI Central Hospital',
-      rating: 4.8,
+      clinicName: docData.clinicName || 'MediFlow AI Central Hospital',
+      rating: 0,
       reviewCount: 0,
-      verificationStatus: docData.verificationStatus || 'VERIFIED',
+      verificationStatus: docData.verificationStatus || 'PENDING',
       consultationModes: docData.consultationModes || ['IN_PERSON', 'VIDEO'],
       imageUrl: docData.imageUrl || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=400',
       availableDays: docData.availableDays || ['Monday', 'Wednesday', 'Friday'],
@@ -244,6 +245,15 @@ class DataStore {
     this.availabilities = this.availabilities.filter(a => a.doctorId !== id);
     if (doc) {
       this.users = this.users.filter(u => u.email !== doc.email);
+      await this.logAudit({
+        userId: 'ADMIN',
+        userName: 'Administrator',
+        userRole: 'ADMIN',
+        action: 'DELETE_DOCTOR',
+        entityType: 'DOCTOR',
+        entityId: id,
+        details: `Removed doctor profile ${doc.name} (${doc.specialization})`
+      });
     }
     return { success: true };
   }
@@ -317,7 +327,7 @@ class DataStore {
     if (!doctor) throw new Error('Doctor not found');
 
     const avail = await this.getDoctorAvailability(doctorId);
-    const dateObj = new Date(dateString);
+    const dateObj = new Date(dateString + 'T00:00:00');
     const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const dayName = daysOfWeek[dateObj.getDay()];
 
@@ -451,7 +461,8 @@ class DataStore {
     const apptId = this.generateId('app');
     const appointmentNumber = this.generateAppointmentNumber();
     const mode = (consultationType || 'IN_PERSON').toUpperCase();
-    const videoUrl = mode === 'VIDEO' ? `https://meet.jit.si/medibook-ai-consult-${appointmentNumber.toLowerCase()}` : '';
+    const roomToken = crypto.randomBytes(8).toString('hex');
+    const videoUrl = mode === 'VIDEO' ? `https://meet.jit.si/mediflow-ai-${roomToken}` : '';
 
     const newAppt = {
       id: apptId,
@@ -733,7 +744,7 @@ class DataStore {
       fileSize: data.fileSize || '1.0 MB',
       recordType: data.recordType || 'Lab Report',
       description: data.description || '',
-      fileUrl: data.fileUrl || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+      fileUrl: data.fileUrl || '',
       uploadedAt: new Date().toISOString().split('T')[0]
     };
     this.records.unshift(newRecord);
@@ -831,16 +842,22 @@ class DataStore {
     const inPersonCount = this.appointments.filter(a => a.consultationType === 'IN_PERSON').length;
     const videoCount = this.appointments.filter(a => a.consultationType === 'VIDEO').length;
 
-    // 7-Day Trend
-    const trends = [
-      { date: '14 Oct', bookings: 4, completed: 2, cancelled: 1 },
-      { date: '15 Oct', bookings: 6, completed: 3, cancelled: 0 },
-      { date: '16 Oct', bookings: 8, completed: 5, cancelled: 1 },
-      { date: '17 Oct', bookings: 12, completed: 7, cancelled: 2 },
-      { date: '18 Oct', bookings: 15, completed: 10, cancelled: 1 },
-      { date: '19 Oct', bookings: 18, completed: 12, cancelled: 2 },
-      { date: '20 Oct', bookings: 22, completed: 16, cancelled: 1 }
-    ];
+    // Real 7-Day Trend computed from active appointments
+    const trends = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const iso = d.toISOString().split('T')[0];
+      const label = d.toLocaleDateString('en-US', { day: '2-digit', month: 'short' });
+      const dayAppts = this.appointments.filter((a) => a.appointmentDate === iso);
+      trends.push({
+        date: label,
+        bookings: dayAppts.length,
+        completed: dayAppts.filter((a) => a.status === 'COMPLETED').length,
+        cancelled: dayAppts.filter((a) => a.status === 'CANCELLED').length
+      });
+    }
 
     return {
       totalPatients,

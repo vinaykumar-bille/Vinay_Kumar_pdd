@@ -64,6 +64,16 @@ router.post('/', verifyAuth, async (req, res) => {
       fileUrl: cleanUrl
     });
 
+    await dbStore.logAudit({
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      action: 'UPLOAD_MEDICAL_RECORD',
+      entityType: 'MEDICAL_RECORD',
+      entityId: newRecord.id,
+      details: `Uploaded ${newRecord.recordType} document (${cleanFileName}) for patient ${patientId}`
+    });
+
     res.status(201).json(newRecord);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -83,6 +93,17 @@ router.delete('/:id', verifyAuth, async (req, res) => {
     }
 
     await dbStore.deleteRecord(req.params.id);
+
+    await dbStore.logAudit({
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      action: 'DELETE_MEDICAL_RECORD',
+      entityType: 'MEDICAL_RECORD',
+      entityId: req.params.id,
+      details: `Deleted medical record ${record.fileName} for patient ${record.patientId}`
+    });
+
     res.json({ success: true, message: 'Medical record deleted successfully.' });
   } catch (error) {
     res.status(500).json({ error: error.message });

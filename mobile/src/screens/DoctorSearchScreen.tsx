@@ -192,8 +192,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filterChipActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
+    backgroundColor: '#087F8C',
+    borderColor: '#087F8C',
   },
   filterChipText: {
     fontSize: 11,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   docSpec: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284c7',
+    color: '#087F8C',
     marginTop: 1,
   },
   docDept: {
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   bookBtn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,

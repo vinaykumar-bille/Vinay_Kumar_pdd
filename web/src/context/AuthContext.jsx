@@ -8,8 +8,9 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Preserve authentication session across page refreshes only when a JWT token is present
+  // Preserve authentication session across page refreshes and validate JWT against backend
   useEffect(() => {
+    let active = true;
     const savedUser = localStorage.getItem('medibook_active_user');
     const token = localStorage.getItem('medibook_jwt_token');
 
@@ -17,16 +18,32 @@ export const AuthProvider = ({ children }) => {
       try {
         const parsed = JSON.parse(savedUser);
         setUser(parsed);
-      } catch (e) {
-        console.error('Failed to parse stored session user data', e);
+        api.auth
+          .me()
+          .then((freshUser) => {
+            if (!active || !freshUser) return;
+            setUser(freshUser);
+            localStorage.setItem('medibook_active_user', JSON.stringify(freshUser));
+          })
+          .catch((err) => {
+            if (!active) return;
+            if (err?.response?.status === 401 || err?.response?.status === 403) {
+              setUser(null);
+              localStorage.removeItem('medibook_active_user');
+              localStorage.removeItem('medibook_jwt_token');
+            }
+          });
+      } catch {
         localStorage.removeItem('medibook_active_user');
         localStorage.removeItem('medibook_jwt_token');
       }
     } else if (savedUser && !token) {
-      // Clear stale unauthenticated user profile
       localStorage.removeItem('medibook_active_user');
     }
     setLoading(false);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, role, password) => {

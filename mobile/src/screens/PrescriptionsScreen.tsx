@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   },
   receiptId: {
     fontSize: 10,
-    color: '#0284c7',
+    color: '#087F8C',
     fontWeight: '700',
     marginTop: 2,
   },

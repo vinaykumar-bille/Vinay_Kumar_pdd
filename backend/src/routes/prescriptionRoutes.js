@@ -60,17 +60,40 @@ router.post('/', verifyAuth, authorizeRoles('DOCTOR', 'ADMIN'), async (req, res)
     const doctorId = req.user.docId || req.user.id;
     const doctorName = req.user.name;
 
+    if (appointmentId) {
+      const appt = await dbStore.getAppointmentById(appointmentId);
+      if (!appt) {
+        return res.status(404).json({ error: 'Linked appointment not found.' });
+      }
+      if (req.user.role === 'DOCTOR' && appt.doctorId !== doctorId && appt.doctorId !== req.user.id) {
+        return res.status(403).json({ error: 'Access denied: You are not assigned to this appointment.' });
+      }
+    }
+
+    const docProfile = await dbStore.getDoctorById(doctorId);
+    const sanitizedMedications = Array.isArray(medications)
+      ? medications
+          .filter((m) => m && typeof m === 'object' && m.name)
+          .map((m) => ({
+            name: String(m.name).trim(),
+            dosage: String(m.dosage || '').trim(),
+            duration: String(m.duration || '').trim(),
+            instructions: String(m.instructions || '').trim()
+          }))
+      : [];
+
     const newPres = await dbStore.createPrescription({
       appointmentId,
       patientId,
       patientName: patient.name,
       doctorId,
       doctorName,
-      diagnosis,
-      symptoms,
-      medications: Array.isArray(medications) ? medications : [],
-      advice: advice || '',
-      followUpDate: followUpDate || ''
+      department: docProfile?.department || 'General Medicine',
+      diagnosis: String(diagnosis).trim(),
+      symptoms: symptoms ? String(symptoms).trim() : '',
+      medications: sanitizedMedications,
+      advice: advice ? String(advice).trim() : '',
+      followUpDate: followUpDate ? String(followUpDate).trim() : ''
     });
 
     res.status(201).json(newPres);

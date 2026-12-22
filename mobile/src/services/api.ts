@@ -105,6 +105,14 @@ export const mobileApi = {
         throw formatApiError(e, 'Registration failed. Please check your details.');
       }
     },
+    me: async () => {
+      try {
+        const res = await axiosClient.get('/auth/me');
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to verify session.');
+      }
+    },
     logout: async () => {
       try {
         await axiosClient.post('/auth/logout');
@@ -222,6 +230,14 @@ export const mobileApi = {
         return res.data;
       } catch (e) {
         throw formatApiError(e, 'Unable to load notifications from the server.');
+      }
+    },
+    markAsRead: async (userId: string) => {
+      try {
+        const res = await axiosClient.put(`/notifications/${userId}/read`);
+        return res.data;
+      } catch (e) {
+        throw formatApiError(e, 'Unable to update notifications.');
       }
     }
   },

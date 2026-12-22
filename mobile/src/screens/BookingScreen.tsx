@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   docSpec: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284c7',
+    color: '#087F8C',
     marginTop: 1,
   },
   docDept: {
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modeCardActive: {
-    borderColor: '#0284c7',
+    borderColor: '#087F8C',
     backgroundColor: '#f0f9ff',
   },
   modeIcon: {
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   modeTitleActive: {
-    color: '#0284c7',
+    color: '#087F8C',
   },
   modeSub: {
     fontSize: 9,
@@ -364,8 +364,8 @@ const styles = StyleSheet.create({
     minWidth: 54,
   },
   dateCardActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
+    backgroundColor: '#087F8C',
+    borderColor: '#087F8C',
   },
   dayName: {
     fontSize: 10,
@@ -397,8 +397,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   slotChipActive: {
-    backgroundColor: '#0284c7',
-    borderColor: '#0284c7',
+    backgroundColor: '#087F8C',
+    borderColor: '#087F8C',
   },
   slotText: {
     fontSize: 11,
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   },
   confirmBtn: {
     flex: 1,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   doneBtn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: '#087F8C',
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 14,

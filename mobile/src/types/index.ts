@@ -63,6 +63,7 @@ export interface Appointment {
   status: AppointmentStatus;
   symptoms: string;
   consultationType?: ConsultationType;
+  videoMeetingUrl?: string;
   notes?: string;
   cancellationReason?: string;
   rescheduledFrom?: string;

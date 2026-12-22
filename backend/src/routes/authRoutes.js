@@ -9,6 +9,17 @@ const router = express.Router();
 const hashToken = (rawToken) =>
   crypto.createHash('sha256').update(String(rawToken)).digest('hex');
 
+const safeCompareHex = (a, b) => {
+  if (!a || !b || typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+    return false;
+  }
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+  } catch {
+    return false;
+  }
+};
+
 const isValidEmail = (email) =>
   typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
@@ -83,7 +94,7 @@ router.post('/verify-email', async (req, res) => {
 
     const isExpired =
       user.verificationExpiresAt && new Date(user.verificationExpiresAt).getTime() < Date.now();
-    const tokenMatches = hashToken(token) === user.verificationTokenHash;
+    const tokenMatches = safeCompareHex(hashToken(token), user.verificationTokenHash);
     if (!tokenMatches || isExpired) {
       return res.status(400).json({ error: 'Invalid or expired verification token.' });
     }
@@ -274,7 +285,7 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const isExpired = new Date(user.passwordResetExpiresAt).getTime() < Date.now();
-    const tokenMatches = hashToken(resetToken) === user.passwordResetTokenHash;
+    const tokenMatches = safeCompareHex(hashToken(resetToken), user.passwordResetTokenHash);
     if (!tokenMatches || isExpired) {
       return res.status(400).json({ error: 'Invalid or expired password reset token.' });
     }

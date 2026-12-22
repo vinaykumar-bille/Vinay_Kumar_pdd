@@ -14,6 +14,7 @@ export const TelehealthVideoRoom = () => {
 
   const [appointment, setAppointment] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
@@ -33,7 +34,7 @@ export const TelehealthVideoRoom = () => {
           await api.appointments.updateStatus(appointmentId, 'IN_CONSULTATION', 'Doctor joined video room.');
         }
       } catch (err) {
-        console.error("Failed to load appointment details for video room:", err);
+        setLoadError(err?.response?.data?.error || err?.message || 'Unable to load consultation session.');
       } finally {
         setLoading(false);
       }
@@ -46,7 +47,26 @@ export const TelehealthVideoRoom = () => {
       setConsultationDuration(prev => prev + 1);
     }, 1000);
 
-    return () => clearInterval(timer);
+    if (loadError || !appointment) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white px-4">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-lg p-8 text-center space-y-4">
+          <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
+          <h2 className="text-lg font-bold">Unable to Open Consultation Room</h2>
+          <p className="text-sm text-slate-400">{loadError || 'Appointment not found or access denied.'}</p>
+          <button
+            type="button"
+            onClick={() => navigate(isDoctor ? '/doctor-dashboard' : '/patient-dashboard')}
+            className="px-5 py-2.5 bg-[#087F8C] hover:bg-[#066a75] text-white rounded-lg text-sm font-semibold transition"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return () => clearInterval(timer);
   }, [appointmentId, isDoctor]);
 
   const formatDuration = (seconds) => {
@@ -81,11 +101,49 @@ export const TelehealthVideoRoom = () => {
   };
 
   if (loading) {
+    if (loadError || !appointment) {
     return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white px-4">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-lg p-8 text-center space-y-4">
+          <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
+          <h2 className="text-lg font-bold">Unable to Open Consultation Room</h2>
+          <p className="text-sm text-slate-400">{loadError || 'Appointment not found or access denied.'}</p>
+          <button
+            type="button"
+            onClick={() => navigate(isDoctor ? '/doctor-dashboard' : '/patient-dashboard')}
+            className="px-5 py-2.5 bg-[#087F8C] hover:bg-[#066a75] text-white rounded-lg text-sm font-semibold transition"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto mb-4"></div>
           <p className="text-slate-400 text-sm">Securing Encrypted Video Room...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !appointment) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white px-4">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-lg p-8 text-center space-y-4">
+          <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
+          <h2 className="text-lg font-bold">Unable to Open Consultation Room</h2>
+          <p className="text-sm text-slate-400">{loadError || 'Appointment not found or access denied.'}</p>
+          <button
+            type="button"
+            onClick={() => navigate(isDoctor ? '/doctor-dashboard' : '/patient-dashboard')}
+            className="px-5 py-2.5 bg-[#087F8C] hover:bg-[#066a75] text-white rounded-lg text-sm font-semibold transition"
+          >
+            Back to Dashboard
+          </button>
         </div>
       </div>
     );
@@ -101,10 +159,10 @@ export const TelehealthVideoRoom = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-white">MediBook AI Secure Telehealth Room</h1>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-semibold border border-emerald-500/30 flex items-center gap-1">
+              <h1 className="text-sm font-bold text-white">MediFlow AI Telehealth Consultation</h1>
+              <span className="px-2 py-0.5 rounded bg-[#087F8C]/20 text-teal-300 text-[10px] font-semibold border border-[#087F8C]/40 flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" />
-                End-to-End Encrypted
+                Authorized Session
               </span>
             </div>
             <p className="text-xs text-slate-400">
@@ -149,12 +207,24 @@ export const TelehealthVideoRoom = () => {
               {isDoctor ? appointment?.patientName : appointment?.doctorName}
             </h3>
             <p className="text-xs text-slate-400 mt-1">
-              {isDoctor ? 'Patient connected via WebRTC secure link' : `${appointment?.department} Specialist`}
+              {isDoctor ? 'Patient session console' : `${appointment?.department} Specialist`}
             </p>
-            <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs border border-emerald-500/20">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              Live HD Audio & Video Stream Active
-            </div>
+            {appointment?.videoMeetingUrl && /^https?:\/\//i.test(appointment.videoMeetingUrl) ? (
+              <a
+                href={appointment.videoMeetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#087F8C] hover:bg-[#066a75] text-white text-xs font-semibold transition"
+              >
+                <Video className="w-3.5 h-3.5" />
+                Launch External Video Meeting
+              </a>
+            ) : (
+              <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded bg-amber-500/10 text-amber-300 text-xs border border-amber-500/20">
+                <AlertCircle className="w-3.5 h-3.5" />
+                No external meeting link configured for this appointment
+              </div>
+            )}
           </div>
         </div>
 

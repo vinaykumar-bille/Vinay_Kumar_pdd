@@ -197,8 +197,8 @@ def run_all_tests():
     def test_system_prompt_guardrails():
         assert "NON-DIAGNOSTIC BOUNDARY" in MEDIBOOK_SYSTEM_PROMPT
         assert "EMERGENCY" in MEDIBOOK_SYSTEM_PROMPT
-        assert "MediBook AI" in MEDIBOOK_SYSTEM_PROMPT
-    check("MediBook AI system prompt contains required clinical and non-diagnostic guardrails", test_system_prompt_guardrails)
+        assert "MediFlow AI" in MEDIBOOK_SYSTEM_PROMPT
+    check("MediFlow AI system prompt contains required clinical and non-diagnostic guardrails", test_system_prompt_guardrails)
 
     print("\n--- Part 3: Lightweight RAG, Citations & Safety Guard Tests ---")
 

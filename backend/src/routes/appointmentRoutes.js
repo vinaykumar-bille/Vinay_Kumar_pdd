@@ -106,6 +106,11 @@ router.post('/', verifyAuth, async (req, res) => {
       reasonForVisit
     });
 
+    if (req.io) {
+      req.io.to(`user_${appt.patientId}`).emit('appointment:created', appt);
+      req.io.to(`doctor_${appt.doctorId}`).emit('appointment:created', appt);
+    }
+
     res.status(201).json(appt);
   } catch (error) {
     if (error.message.includes('already') || error.message.includes('not available')) {
@@ -126,12 +131,20 @@ router.patch('/:id/reschedule', verifyAuth, async (req, res) => {
       return res.status(400).json({ error: 'newDate and newStartTime are required for rescheduling.' });
     }
 
+    // Validate date format (YYYY-MM-DD)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+      return res.status(400).json({ error: 'Invalid newDate format. Use YYYY-MM-DD.' });
+    }
+
     const appt = await dbStore.getAppointmentById(req.params.id);
     if (!appt) return res.status(404).json({ error: 'Appointment not found.' });
 
     // Authorization check
     if (req.user.role === 'PATIENT' && appt.patientId !== req.user.id) {
       return res.status(403).json({ error: 'Access denied: You can only reschedule your own appointments.' });
+    }
+    if (req.user.role === 'DOCTOR' && appt.doctorId !== req.user.docId && appt.doctorId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You can only reschedule your assigned appointments.' });
     }
 
     // Prevent past dates
@@ -146,6 +159,11 @@ router.patch('/:id/reschedule', verifyAuth, async (req, res) => {
       reason: reason || 'Patient requested reschedule',
       updatedBy: req.user.role
     });
+
+    if (req.io) {
+      req.io.to(`user_${updated.patientId}`).emit('appointment:updated', updated);
+      req.io.to(`doctor_${updated.doctorId}`).emit('appointment:updated', updated);
+    }
 
     res.json(updated);
   } catch (error) {
@@ -167,31 +185,54 @@ router.patch('/:id/cancel', verifyAuth, async (req, res) => {
     if (req.user.role === 'PATIENT' && appt.patientId !== req.user.id) {
       return res.status(403).json({ error: 'Access denied: You can only cancel your own appointments.' });
     }
+    if (req.user.role === 'DOCTOR' && appt.doctorId !== req.user.docId && appt.doctorId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You can only cancel your assigned appointments.' });
+    }
 
     const updated = await dbStore.cancelAppointment(req.params.id, {
       reason: reason || 'Cancelled by user',
       cancelledBy: req.user.role
     });
+
+    if (req.io) {
+      req.io.to(`user_${updated.patientId}`).emit('appointment:updated', updated);
+      req.io.to(`doctor_${updated.doctorId}`).emit('appointment:updated', updated);
+    }
+
     res.json(updated);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
 });
 
-// Update appointment status (Restricted to clinical staff)
+// Update appointment status (Restricted to clinical staff; doctors only their assigned appointments)
 router.patch('/:id/status', verifyAuth, authorizeRoles('DOCTOR', 'RECEPTIONIST', 'ADMIN'), async (req, res) => {
   try {
-    const { status, doctorNotes } = req.body;
+    const { status, doctorNotes, notes } = req.body;
 
     if (!status) {
       return res.status(400).json({ error: 'Status is required.' });
     }
 
+    const existing = await dbStore.getAppointmentById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Appointment not found.' });
+    }
+
+    if (req.user.role === 'DOCTOR' && existing.doctorId !== req.user.docId && existing.doctorId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You can only update your assigned appointments.' });
+    }
+
     const updated = await dbStore.updateAppointmentStatus(req.params.id, {
       status,
-      doctorNotes,
+      doctorNotes: doctorNotes !== undefined ? doctorNotes : notes,
       updatedBy: req.user.role
     });
+
+    if (req.io) {
+      req.io.to(`user_${updated.patientId}`).emit('appointment:updated', updated);
+      req.io.to(`doctor_${updated.doctorId}`).emit('appointment:updated', updated);
+    }
 
     res.json(updated);
   } catch (error) {
@@ -207,6 +248,9 @@ router.get('/:id/history', verifyAuth, async (req, res) => {
 
     if (req.user.role === 'PATIENT' && appt.patientId !== req.user.id) {
       return res.status(403).json({ error: 'Access denied: You can only view audit history of your own appointments.' });
+    }
+    if (req.user.role === 'DOCTOR' && appt.doctorId !== req.user.docId && appt.doctorId !== req.user.id) {
+      return res.status(403).json({ error: 'Access denied: You are not assigned to this appointment.' });
     }
 
     res.json({

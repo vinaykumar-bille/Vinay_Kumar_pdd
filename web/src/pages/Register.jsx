@@ -30,6 +30,11 @@ export const Register = () => {
     e.preventDefault();
     setLocalError('');
 
+    if (password.length < 8) {
+      setLocalError("Password must be at least 8 characters long.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setLocalError("Passwords do not match. Please re-enter.");
       return;
@@ -42,33 +47,17 @@ export const Register = () => {
 
     setLoading(true);
 
-    const payload = {
-      name,
-      email,
-      password,
-      role: role.toUpperCase(),
-      gender,
-      dateOfBirth,
-      city,
-      phone
-    };
-
-    if (role === 'doctor') {
-      payload.department = department;
-      payload.specialization = specialization || `${department} Specialist`;
-      payload.experienceYears = Number(experience) || 5;
-      payload.consultationFee = Number(fees) || 500;
-      payload.consultationModes = ['IN_PERSON', 'VIDEO'];
-    }
-
     try {
-      await register(payload);
-      if (role === 'patient') {
-        navigate('/patient-dashboard');
-      } else {
-        alert("Success! Doctor record created in MediBook AI Registry. You can now login with your credentials.");
-        navigate('/login');
-      }
+      await register({
+        name,
+        email,
+        password,
+        gender,
+        dateOfBirth,
+        city,
+        phone
+      });
+      navigate('/patient-dashboard');
     } catch (err) {
       setLocalError(err.message || "Failed to create profile record.");
     } finally {
@@ -94,43 +83,16 @@ export const Register = () => {
       <div className="w-full max-w-xl bg-white border border-slate-200 shadow-xl rounded-3xl p-8 space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 to-teal-500 text-white rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <Stethoscope className="w-7 h-7" />
+          <div className="w-12 h-12 bg-[#15324F] text-white rounded-lg mx-auto flex items-center justify-center">
+            <Stethoscope className="w-6 h-6 text-[#087F8C]" />
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Create MediBook AI Account</h2>
-          <p className="text-slate-500 text-xs sm:text-sm">Join the unified digital healthcare & appointment platform</p>
+          <h2 className="text-2xl font-bold text-[#15324F] tracking-tight">Create MediFlow AI Account</h2>
+          <p className="text-slate-600 text-xs sm:text-sm">Register your patient account for appointments and health records</p>
         </div>
 
-        {/* Role Toggle Selector */}
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-100 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => {
-              setRole('patient');
-              setLocalError('');
-            }}
-            className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition ${
-              role === 'patient'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            Patient Account
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRole('doctor');
-              setLocalError('');
-            }}
-            className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition ${
-              role === 'doctor'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            Doctor Registry
-          </button>
+        {/* Role Info Notice */}
+        <div className="p-3 bg-[#F5F7F9] border border-slate-200 rounded-lg text-xs text-slate-600">
+          Public self-registration creates a <strong className="text-[#15324F]">Patient</strong> account. Verified doctor and hospital staff accounts are provisioned and verified by your Hospital Administrator.
         </div>
 
         {/* Error notification */}
@@ -185,7 +147,8 @@ export const Register = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Minimum 8 characters"
+                  minLength={8}
                   className="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 />
               </div>
@@ -213,8 +176,9 @@ export const Register = () => {
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#087F8C] text-sm bg-white"
               >
+                <option value="">Select</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
                 <option value="Other">Other</option>
@@ -321,17 +285,25 @@ export const Register = () => {
               onChange={(e) => setTermsConsent(e.target.checked)}
               className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <label htmlFor="terms" className="text-xs text-slate-500">
-              I agree to the <span className="text-blue-600 font-semibold underline cursor-pointer">Terms of Service</span>, <span className="text-blue-600 font-semibold underline cursor-pointer">Privacy Policy</span>, and understand that MediBook AI is an appointment scheduling platform.
+            <label htmlFor="terms" className="text-xs text-slate-600">
+              I agree to the{' '}
+              <Link to="/terms-and-conditions" className="text-[#087F8C] font-semibold underline">
+                Terms and Conditions
+              </Link>
+              ,{' '}
+              <Link to="/privacy-policy" className="text-[#087F8C] font-semibold underline">
+                Privacy Policy
+              </Link>
+              , and understand that MediFlow AI is an appointment scheduling platform.
             </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 flex items-center justify-center text-sm"
+            className="w-full py-3 bg-[#087F8C] hover:bg-[#066a75] disabled:opacity-60 text-white font-semibold rounded-lg transition flex items-center justify-center text-sm"
           >
-            {loading ? 'Creating Account...' : role === 'patient' ? 'Complete Patient Registration' : 'Register Doctor Profile'}
+            {loading ? 'Creating Account...' : 'Complete Patient Registration'}
           </button>
         </form>
 
